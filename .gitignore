@@ -1,0 +1,31 @@
+# Unity caches, local settings and build output
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Cc]odeCoverage/
+
+# IDE caches and Unity-generated solution files
+/.vs/
+/.idea/
+/*.csproj
+/*.sln
+/*.slnx
+/*.user
+/*.userprefs
+/*.suo
+
+# Local signing keys and environment settings
+*.keystore
+*.jks
+.env
+.env.local
+
+# OS metadata
+.DS_Store
+Thumbs.db
