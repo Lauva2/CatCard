@@ -260,6 +260,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad8f55f489703f8448cb4268e888267c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  slide: {fileID: 8300000, guid: 827ea525a9c428f4183dcc69f726b6c2, type: 3}
+  deal: {fileID: 8300000, guid: ad1096c75e8a7ae4690d1218c1bc05c8, type: 3}
+  land: {fileID: 8300000, guid: 202fa27d54d90de41954363bbd7d5920, type: 3}
+  rustle: {fileID: 8300000, guid: 5ec5ea1e94732194895d736641752ba9, type: 3}
+  chirp: {fileID: 8300000, guid: 848388a73e5152647b1df11663cb764d, type: 3}
 --- !u!82 &334499920
 AudioSource:
   m_ObjectHideFlags: 0

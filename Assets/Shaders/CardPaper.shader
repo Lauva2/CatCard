@@ -2,14 +2,27 @@ Shader "CatCard/CardPaper"
 {
     Properties
     {
-        _Faces ("Faces (6x6)", 2D) = "white" {}
+        _Face ("Face", 2D) = "white" {}
         _Back ("Back", 2D) = "white" {}
-        [PerRendererData] _Cell ("Cell, selected", Vector) = (0,5,0,0)
+        [PerRendererData] _Selected ("Selected", Float) = 0
         [PerRendererData] _Glint ("Pointer", Vector) = (0,0,0,0)
+        [PerRendererData] _Bend ("Paper flex", Vector) = (0,0,0,0)
     }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
+        CGINCLUDE
+        #include "UnityCG.cginc"
+        float4 _Bend;
+        // The same continuous surface deforms the print, bevel and shadow.
+        // Correct the normal by the slopes of the bend along both axes.
+        void flex(inout float4 vertex, inout float3 normal)
+        {
+            float2 p = vertex.xy;
+            vertex.z -= dot(_Bend.xy, p * p) + _Bend.z * p.x * p.y;
+            normal.xy += normal.z * (2 * _Bend.xy * p + _Bend.z * p.yx);
+        }
+        ENDCG
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
@@ -19,8 +32,9 @@ Shader "CatCard/CardPaper"
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #include "WindowLight.cginc"
-            sampler2D _Faces, _Back;
-            float4 _Cell, _Glint;
+            sampler2D _Face, _Back;
+            float _Selected;
+            float4 _Glint;
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float2 region : TEXCOORD1; };
             struct v2f
             {
@@ -33,6 +47,7 @@ Shader "CatCard/CardPaper"
             v2f vert(appdata v)
             {
                 v2f o;
+                flex(v.vertex,v.normal);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.uv = float3(v.uv, v.region.x);
                 o.normal = UnityObjectToWorldNormal(v.normal);
@@ -52,20 +67,23 @@ Shader "CatCard/CardPaper"
                 if (i.uv.z > 1.5)
                 {
                     float band = 0.06 * sin(uv.y * 20);
-                    baseColor = lerp(float3(.75,.60,.39),gold,_Cell.z) * (.66 + .32*ndl + band);
+                    baseColor = lerp(float3(.75,.60,.39),gold,_Selected) * (.66 + .32*ndl + band);
                 }
                 else
                 {
-                    baseColor = i.uv.z > .5 ? tex2D(_Back,uv).rgb : tex2D(_Faces,(_Cell.xy+uv*.988+.006)/6).rgb;
+                    baseColor = i.uv.z > .5 ? tex2D(_Back,uv).rgb : tex2D(_Face,uv).rgb;
                     baseColor *= .86 + .16*saturate(ndl);
                     float2 edge = abs(uv-.5)*float2(1,1.416667) - float2(.42,.62833);
                     float rim = 1 - smoothstep(.053,.060, length(max(edge,0)));
-                    baseColor = lerp(baseColor, gold, _Cell.z * (1-rim));
+                    baseColor = lerp(baseColor, gold, _Selected * (1-rim));
                     float3 view = normalize(UnityWorldSpaceViewDir(i.world));
                     float spec = pow(saturate(dot(normalize(view+light),n)),35);
                     float band = saturate(1-abs(uv.x+uv.y*.38-.69-_Glint.x*.65)*3.5);
                     baseColor += (.022*spec + _Glint.y*(.10*band*band + .075*spec)) * float3(1,.90,.72);
-                    baseColor += _Cell.z*.03*gold;
+                    baseColor += _Selected*.03*gold;
+                    // Only played cards catch this glint, after touching the table.
+                    float streak = saturate(1 - abs(uv.x + .29*uv.y - _Glint.z) * 3.3);
+                    baseColor += _Glint.w * streak * streak * float3(.135,.088,.034);
                 }
                 float beam = windowBeam(i.world);
                 baseColor *= (.825 + .155*visible + .12*visible*beam) * lerp(float3(1,1,1),_LightColor0.rgb,.22);
@@ -73,6 +91,23 @@ Shader "CatCard/CardPaper"
             }
             ENDCG
         }
-        UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+        Pass
+        {
+            Tags { "LightMode"="ShadowCaster" }
+            CGPROGRAM
+            #pragma vertex cast
+            #pragma fragment shadow
+            #pragma multi_compile_shadowcaster
+            struct caster { V2F_SHADOW_CASTER; };
+            caster cast(appdata_base v)
+            {
+                caster o;
+                flex(v.vertex,v.normal);
+                TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
+                return o;
+            }
+            float4 shadow(caster i) : SV_Target { SHADOW_CASTER_FRAGMENT(i) }
+            ENDCG
+        }
     }
 }

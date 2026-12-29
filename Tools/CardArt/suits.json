@@ -1,6 +1,6 @@
 {
-  "spades":   { "ink": "#232b39", "background": "#b0dfeb" },
-  "hearts":   { "ink": "#bf304d", "background": "#ffced6" },
-  "diamonds": { "ink": "#ae550d", "background": "#ffdb89" },
-  "clubs":    { "ink": "#09795e", "background": "#bce2cf" }
+  "spades":   { "ink": "#232b39", "background": "#34475a" },
+  "hearts":   { "ink": "#bf304d", "background": "#bf304d" },
+  "diamonds": { "ink": "#ae550d", "background": "#b95d13" },
+  "clubs":    { "ink": "#09795e", "background": "#09795e" }
 }

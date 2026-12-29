@@ -29,9 +29,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Detail: 0.18
+    - _Detail: 0.39
     - _Reflection: 0.005
-    - _Relief: 1.45
+    - _Relief: 1.85
     m_Colors:
     - _Tint: {r: 1, g: 0.97, b: 0.95, a: 1}
   m_BuildTextureStacks: []

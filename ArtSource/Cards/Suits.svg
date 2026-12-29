@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 220">
+  <title>CatCard • Pips and ace emblems</title>
+  <g fill="#232b39" color="#232b39" transform="translate(55 55)">
+    <path id="Spades" d="M0 -49C-12 -33 -45 -16 -45 6C-45 29 -20 39 -6 19C-7 30 -11 38 -21 44H21C11 38 7 30 6 19C20 39 45 29 45 6C45 -16 12 -33 0 -49Z"/>
+    <use href="#Spades" y="110"/>
+    <g id="Spades-detail" transform="translate(0 110)" fill="#fffdf3">
+      <path d="M-30 0C-20 -14 -4 -18 14 -5L28 -14L25 0L28 14L14 5C-3 17 -21 15 -30 0Z"/>
+      <circle cx="-19" cy="-2" r="2.6" fill="currentColor"/>
+      <path d="M-12 -8Q-6 -1 -12 8M11 -4Q8 0 11 4" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g fill="#bf304d" transform="translate(165 55)">
+    <path id="Hearts" d="M0 46C-8 32 -46 9 -46 -17C-46 -46 -13 -53 0 -30C13 -53 46 -46 46 -17C46 9 8 32 0 46Z"/>
+    <use href="#Hearts" y="110"/>
+    <g id="Hearts-detail" transform="translate(0 110)" stroke="#fffdf3" stroke-width="3" fill="none" stroke-linecap="round">
+      <circle cy="-4" r="21"/>
+      <path d="M-16 -17C0 -14 10 -4 14 11M-10 -22C6 -19 17 -8 19 3M-20 -11Q-3 -8 8 15M-19 4Q-12 -3 -5 -4M-15 10Q-7 2 1 1M-10 14L5 7M9 -22L4 -17M20 1C25 -7 34 -4 32 -14Q31 -19 26 -18"/>
+    </g>
+  </g>
+  <g fill="#ae550d" transform="translate(275 55)">
+    <path id="Diamonds" d="M0 -50L38 0L0 50L-38 0Z"/>
+    <use href="#Diamonds" y="110"/>
+    <g id="Diamonds-detail" transform="translate(0 110)" fill="none" stroke="#fffdf3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+      <path d="M-18 -9L0 -19L18 -9V11L0 21L-18 11ZM-18 -9L0 1L18 -9M0 1V21M-9 -14L9 -4V3"/>
+      <path d="M-13 5L-8 8" stroke-width="2.4"/>
+    </g>
+  </g>
+  <g fill="#09795e" transform="translate(385 55)">
+    <path id="Clubs" d="M-13 -9C-40 -61 40 -61 13 -9C49 -30 61 27 28 30C17 31 9 25 6 17C6 29 12 39 21 44H-21C-12 39 -6 29 -6 17C-9 25 -17 31 -28 30C-61 27 -49 -30 -13 -9Z"/>
+    <use href="#Clubs" y="110"/>
+    <g id="Clubs-detail" transform="translate(0 110)" fill="#fffdf3">
+      <path d="M-14 7C-11 3 -7 -4 0 -4C7 -4 11 3 14 7C19 14 12 19 6 17Q0 15 -6 17C-12 19 -19 14 -14 7Z"/>
+      <ellipse cx="-6" cy="-14" rx="4.8" ry="6.8" transform="rotate(-12 -6 -14)"/>
+      <ellipse cx="6" cy="-14" rx="4.8" ry="6.8" transform="rotate(12 6 -14)"/>
+      <ellipse cx="-17" cy="-4" rx="4.3" ry="6.1" transform="rotate(-27 -17 -4)"/>
+      <ellipse cx="17" cy="-4" rx="4.3" ry="6.1" transform="rotate(27 17 -4)"/>
+    </g>
+  </g>
+</svg>

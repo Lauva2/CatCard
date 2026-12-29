@@ -12,11 +12,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Fleece
-    second: {fileID: 2100000, guid: 20f4adef4d5c11d45a4dcc86354974cd, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: Foliage
     second: {fileID: 2100000, guid: eed1cc39d6964264a975abe41957634d, type: 2}
   - first:

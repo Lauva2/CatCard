@@ -18,27 +18,7 @@ def animate(scene):
     leaves = 0
     for obj in scene.objects:
         name = obj.name.split('.')[0]
-        if name == 'Move_Paw':
-            key_object(obj,[start,
-                (9,(-.02,.15,.126),(6,-3,2)),
-                (21,(-.044,.412,.085),(3,-4,3.5)),
-                (25,(-.05,.43,0),(0,0,4)),
-                (31,(-.05,.42,.009),(1,0,4)),
-                (39,(-.016,.26,.109),(5,-1,2)),
-                (52,neutral,neutral),
-                (116,(0,.032,.019),(0,0,-1.5)),
-                (123,(0,.09,.05),(3,-1,1)),
-                (129,(0,.058,0),(0,0,0)),
-                (147,neutral,neutral),finish])
-            for i,toe in enumerate(sorted(obj.children,key=lambda t:t.name)):
-                if not toe.name.startswith('Toe_'):
-                    continue
-                dx = i-1.5
-                key_object(toe,[start,(12+i,neutral,(4,0,0)),
-                    (25+i,neutral,(-4,0,-dx*4)),(42+i,neutral,(3,0,0)),
-                    (52,neutral,neutral),(127+i,neutral,(-3,0,-dx*2)),
-                    (142,neutral,neutral),finish])
-        elif name == 'Move_Bell':
+        if name == 'Move_Bell':
             key_object(obj,[start,(9,neutral,(0,2,9)),(24,neutral,(0,-1,-6)),
                 (40,neutral,(0,.6,3)),(56,neutral,(0,0,-1.6)),(72,neutral,neutral),
                 (142,neutral,(0,1,4)),(163,neutral,(0,-1,-2)),finish])

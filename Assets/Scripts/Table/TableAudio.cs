@@ -2,77 +2,113 @@ using UnityEngine;
 
 namespace CatCard
 {
-    // Short, deterministic paper and bell transients. No imported songs or sound packs.
     [RequireComponent(typeof(AudioSource))]
     public sealed class TableAudio : MonoBehaviour
     {
-        private AudioSource source;
-        private AudioClip paper, bell;
+        [SerializeField] private AudioClip slide, deal, land, rustle, chirp;
+        private AudioSource chime, visitor;
+        private readonly AudioSource[] paper = new AudioSource[4];
+        private AudioClip bell;
         private float hoverTime, landingTime;
-        private int alternation;
-        public bool Muted => source.mute;
+        private int voice;
+        public bool Muted => chime.mute;
 
         private void Awake()
         {
-            source = GetComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0;
-            source.volume = .48f;
-            paper = Make(false);
-            bell = Make(true);
+            // Separate short paper transients from the longer ringing and cat
+            // sounds. Changing the pitch of a new card cannot retune the bell.
+            chime = Configure(GetComponent<AudioSource>());
+            visitor = Configure(gameObject.AddComponent<AudioSource>());
+            for (int i = 0; i < paper.Length; i++) paper[i] = Configure(gameObject.AddComponent<AudioSource>());
+            bell = MakeBell();
         }
 
-        private static AudioClip Make(bool musical)
+        private static AudioSource Configure(AudioSource channel)
+        {
+            channel.playOnAwake = false;
+            channel.spatialBlend = 0;
+            channel.volume = .54f;
+            return channel;
+        }
+
+        private static AudioClip MakeBell()
         {
             const int rate = 44100;
-            int count = (int)(rate * (musical ? .46f : .115f));
-            var clip = AudioClip.Create(musical ? "Collar bell" : "Card slide", count, 1, rate, false);
+            int count = (int)(rate * .46f);
+            var clip = AudioClip.Create("Collar bell", count, 1, rate, false);
             var data = new float[count];
-            var rng = new System.Random(221);
-            float low = 0;
             for (int i = 0; i < count; i++)
             {
                 float t = i / (float)rate;
-                float noise = (float)rng.NextDouble() * 2 - 1;
-                low = low * .8f + noise * .2f;
                 float env = Mathf.Min(1, t * 500) * Mathf.Min(1, (count-i) / 120f);
-                float w = 2*Mathf.PI*t;
-                data[i] = env * (musical ?
-                    (.43f*Mathf.Sin(w*659.255f)+.17f*Mathf.Sin(w*988)+.075f*Mathf.Sin(w*1324))*Mathf.Exp(-12*t) :
-                    (.46f*low+.12f*noise+.28f*Mathf.Sin(w*(244-610*t)))*Mathf.Exp(-37*t));
+                float w = 2 * Mathf.PI * t;
+                data[i] = env * (.43f * Mathf.Sin(w * 659.255f) + .17f * Mathf.Sin(w * 988) +
+                    .075f * Mathf.Sin(w * 1324)) * Mathf.Exp(-12*t);
             }
             clip.SetData(data, 0);
             return clip;
         }
 
-        private void Play(AudioClip clip, float pitch, float volume)
+        private static void Play(AudioSource source, AudioClip clip, float pitch, float volume)
         {
-            if (!source || source.mute) return;
+            if (!source || source.mute || !clip) return;
             source.pitch = pitch;
             source.PlayOneShot(clip, volume);
         }
+
+        private void Paper(AudioClip clip, float pitch, float volume)
+        {
+            voice = (voice + 1) % paper.Length;
+            Play(paper[voice], clip, pitch + (voice - 1.5f) * .038f, volume);
+        }
+
         public void Hover()
         {
-            if (Time.unscaledTime - hoverTime < .045f) return;
+            if (Time.unscaledTime - hoverTime < .064f) return;
             hoverTime = Time.unscaledTime;
-            Play(paper, 1.5f + (alternation++ % 3)*.07f, .24f);
+            Paper(slide, 1.27f, .18f);
         }
-        public void Grab() => Play(paper, 1.18f, .68f);
-        public void Land()
+
+        public void Grab() => Paper(slide, .96f, .64f);
+        public void Land(bool played)
         {
-            if (Time.unscaledTime - landingTime < .055f) return;
+            if (Time.unscaledTime - landingTime < (played ? .046f : .052f)) return;
             landingTime = Time.unscaledTime;
-            Play(paper, 1.25f + (alternation++ % 4)*.06f, .23f);
+            if (played) Paper(land, .94f, .55f);
+            else Paper(deal, 1.03f, .34f);
         }
-        public void Release() => Play(paper, .89f, .62f);
-        public void Invalid() => Play(paper, .55f, .86f);
-        public void Score(int multiplier) => Play(bell, .76f + .13f * multiplier, .5f);
-        public void Victory() => Play(bell, 1.5f, .75f);
-        public void ToggleMute() => source.mute = !source.mute;
+
+        internal void Touch(TableAccent.Kind kind)
+        {
+            switch (kind)
+            {
+                case TableAccent.Kind.Kitten:
+                    if (!visitor.isPlaying) Play(visitor, chirp, .98f, .51f);
+                    break;
+                case TableAccent.Kind.Bell:
+                    Play(chime, bell, 1.12f, .54f);
+                    break;
+                default:
+                    Paper(rustle, .82f, .29f);
+                    break;
+            }
+        }
+
+        public void Shuffle() => Paper(rustle, 1, .53f);
+        public void Release() => Paper(land, 1.17f, .43f);
+        public void Invalid() => Paper(slide, .61f, .84f);
+        public void Score(int multiplier) => Play(chime, bell, .76f + .13f * multiplier, .49f);
+        public void Victory() => Play(chime, bell, 1.5f, .66f);
+
+        public void ToggleMute()
+        {
+            bool mute = !Muted;
+            visitor.mute = chime.mute = mute;
+            foreach (var channel in paper) channel.mute = mute;
+        }
 
         private void OnDestroy()
         {
-            if (paper) Destroy(paper);
             if (bell) Destroy(bell);
         }
     }

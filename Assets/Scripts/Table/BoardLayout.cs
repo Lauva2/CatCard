@@ -2,8 +2,7 @@ using UnityEngine;
 
 namespace CatCard
 {
-    // Up to twelve complete melds fit in a deck. Try the possible row breaks only
-    // when the board changes, keeping groups intact and cards as large as possible.
+    // Fit complete melds at the largest possible size. Only recompute on a board change.
     internal sealed class BoardLayout
     {
         private const float Gap = .40f;

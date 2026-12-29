@@ -9,7 +9,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
-from model import child, Form, X, Y, Z
+from model import child
 from furniture import desk, scratcher, blanket, sill
 from preview import animate
 
@@ -71,6 +71,9 @@ def view(scene, name):
 def build():
     if not bpy.app.background:
         raise RuntimeError('Run as a separate Blender background job.')
+    exports = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    if set(exports) - STAGES.keys():
+        raise ValueError('Unknown table name. Choose from ' + ', '.join(STAGES))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
     SOURCE.parent.mkdir(parents=True, exist_ok=True)
@@ -92,11 +95,12 @@ def build():
         bpy.context.view_layer.update()
         bpy.ops.object.select_all(action='SELECT')
         print('CATCARD', name, len(scene.objects), 'parts,', sum(len(o.data.vertices) for o in scene.objects if o.type == 'MESH'), 'vertices')
-        bpy.ops.export_scene.fbx(filepath=str(ASSETS / (name + '.fbx')), use_selection=True,
-            object_types={'EMPTY','MESH','ARMATURE'}, axis_forward='-Z', axis_up='Y',
-            apply_scale_options='FBX_SCALE_UNITS', apply_unit_scale=True,
-            use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False,
-            use_custom_props=False, colors_type='SRGB', path_mode='STRIP', embed_textures=False)
+        if not exports or name in exports:
+            bpy.ops.export_scene.fbx(filepath=str(ASSETS / (name + '.fbx')), use_selection=True,
+                object_types={'EMPTY','MESH','ARMATURE'}, axis_forward='-Z', axis_up='Y',
+                apply_scale_options='FBX_SCALE_UNITS', apply_unit_scale=True,
+                use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False,
+                use_custom_props=False, colors_type='SRGB', path_mode='STRIP', embed_textures=False)
         bpy.ops.object.select_all(action='DESELECT')
         view(scene, name)
         animate(scene)

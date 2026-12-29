@@ -10,6 +10,7 @@
 /[Rr]ecordings/
 /[Cc]odeCoverage/
 /Tools/CardArt/node_modules/
+/Tools/TableArt/__pycache__/
 
 # Generated Addressables build artifacts
 /Assets/AddressableAssetsData/*/addressables_content_state.bin*

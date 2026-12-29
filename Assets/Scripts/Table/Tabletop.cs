@@ -17,6 +17,8 @@ namespace CatCard
         private static readonly int Lamp = Shader.PropertyToID("_CatLamp");
         private static readonly int Contact = Shader.PropertyToID("_CatContact");
         private TableAccent[] accents;
+        private TableKitten visitor;
+        private float lastTouch = -1;
         private Renderer[] surfaces;
         private MaterialPropertyBlock shading;
         private readonly Vector4[] contacts = new Vector4[8];
@@ -33,6 +35,8 @@ namespace CatCard
             {
                 accents = props.GetComponentsInChildren<TableAccent>(true);
                 foreach (var accent in accents) accent.Bind();
+                visitor = props.GetComponentInChildren<TableKitten>(true);
+                if (visitor) visitor.Bind();
                 surfaces = System.Array.FindAll(furniture.GetComponentsInChildren<Renderer>(true),
                     r => r.sharedMaterial && r.sharedMaterial.HasProperty("_TableMap"));
                 shading = new MaterialPropertyBlock();
@@ -49,6 +53,33 @@ namespace CatCard
         }
 
         public void React() => reaction = 0;
+
+        public void Watch(Vector2 pointer, float clearance)
+        {
+            if (visitor && visitor.isActiveAndEnabled && animate)
+                visitor.Watch(pointer, clearance, age);
+        }
+
+        // A tap on a prop never participates in selecting, exchanging or playing cards.
+        public bool TryTouch(Ray ray, out TableAccent.Kind kind)
+        {
+            kind = TableAccent.Kind.Kitten;
+            if (!animate || movement <= 0 || !props.gameObject.activeInHierarchy || age - lastTouch < .54f)
+                return false;
+            if (visitor && visitor.isActiveAndEnabled && visitor.TryPet(ray, age))
+            {
+                lastTouch = age;
+                return true;
+            }
+            foreach (var accent in accents)
+            {
+                if (!accent.isActiveAndEnabled || !accent.Touch(ray, age)) continue;
+                kind = accent.kind;
+                lastTouch = age;
+                return true;
+            }
+            return false;
+        }
 
         public void Tick(float dt, float aspect)
         {
@@ -76,17 +107,25 @@ namespace CatCard
             }
             float side = lighting == LightSetting.Sunset ? -1 : 1;
             float breeze = windowLight * (Mathf.Sin(.51f * age) + .33f * Mathf.Sin(1.26f * age));
+            // Slow movement of the window light is independent of the quicker
+            // leaf shadows. Evaluate once here for the table, props and cards.
+            float drift = .31f * Mathf.Sin(.17f * age) + .14f * Mathf.Sin(.061f * age);
+            float transmission = .94f + .06f * Mathf.Cos(.36f * age);
             sun.transform.rotation = Quaternion.LookRotation(new Vector3(.55f * side + .028f * breeze, -1, -.54f));
             Shader.SetGlobalVector(Window, new Vector4(age, side, windowLight, lighting == LightSetting.Moonlight ? 1 : 0));
-            Shader.SetGlobalVector(Lamp, new Vector4(width, breeze, 0, 0));
+            Shader.SetGlobalVector(Lamp, new Vector4(width, breeze, drift, transmission));
             written = 0;
             if (props.gameObject.activeSelf)
+            {
+                if (visitor && visitor.isActiveAndEnabled)
+                    visitor.Pose(this, age, animate ? dt : 0, reaction, movement);
                 foreach (var accent in accents)
                 {
                     if (!accent.gameObject.activeInHierarchy) continue;
                     if (accent.enabled) accent.Pose(age, reaction, movement);
                     accent.CastContact(this);
                 }
+            }
             System.Array.Clear(contacts, written, contacts.Length - written);
             foreach (var surface in surfaces)
             {

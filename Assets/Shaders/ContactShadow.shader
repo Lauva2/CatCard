@@ -26,9 +26,12 @@ Shader "CatCard/Contact"
             {
                 float2 xy=abs(i.uv-.5)*float2(1.65,2.07)-float2(.41,.62);
                 float d=length(max(xy,0))+min(max(xy.x,xy.y),0)-.09;
-                float blur=.047+.21*_Lift;
-                float a=(1-smoothstep(-blur,blur,d))*(.45-.22*_Lift);
-                a+=(1-smoothstep(-.19,.20,d))*.25;
+                // The directional light already casts the long shadow. Only
+                // nearby paper blocks much of the diffuse light from the room.
+                float blur=.042+min(.46,.26*_Lift);
+                float a=(1-smoothstep(-blur,blur,d))*.43;
+                a+=(1-smoothstep(-.19,.20,d))*.23;
+                a/=1+2.8*_Lift*_Lift;
                 return float4(.004,.008,.012,a);
             }
             ENDCG

@@ -2,7 +2,7 @@
 from math import sin, pi
 from random import Random
 from model import child, Form, outline
-from companions import paw, plant, mouse, yarn, tail, collar, notebook
+from companions import plant, mouse, yarn, tail, collar, notebook
 
 def support(body):
     base = Form('Desk')
@@ -47,7 +47,6 @@ def scratcher(body, props):
     seam = Form()
     seam.cord([(x,y+.53,.002) for x,y in outline(w-.41,d-.41,r-.20)],.017,0x804528,close=True)
     seam.object('Core seam',body)
-    paw(child('Ginger anchor',props,(-6.54,-3.56,0),-35))
     plant(child('Plant anchor',props,(7.91,4.92,.82),0))
 
 def blanket(body, props):

@@ -14,6 +14,8 @@ namespace CatCard.EditorTools
         private Tabletop table;
         private int selected = 1;
         private bool moving = true, props = true, window = true;
+        private Vector2? pressedAt;
+        private float windowAmount;
         private double lastDraw;
         private float pitch = 69.65f, yaw, distance = 14.72f;
 
@@ -24,6 +26,7 @@ namespace CatCard.EditorTools
             editor.minSize = new Vector2(505, 346);
         }
 
+        private void OnEnable() => wantsMouseMove = true;
         private void OnDisable() => Release();
         private void OnProjectChange() { Release(); Repaint(); }
 
@@ -32,6 +35,7 @@ namespace CatCard.EditorTools
             preview?.Cleanup();
             preview = null;
             table = null;
+            pressedAt = null;
         }
 
         private void Update()
@@ -70,9 +74,22 @@ namespace CatCard.EditorTools
             var ev = Event.current;
             if (rect.Contains(ev.mousePosition))
             {
+                var p = Rect.PointToNormalized(rect, ev.mousePosition);
+                p.y = 1 - p.y;
+                if (ev.type == EventType.MouseMove && moving && table)
+                    table.Watch(Vector2.Scale(p - Vector2.one * .5f, new Vector2(1600, 900)), 0);
+                if (ev.type == EventType.MouseDown && ev.button == 0) pressedAt = ev.mousePosition;
+                if (ev.type == EventType.MouseUp && ev.button == 0 && pressedAt.HasValue && table &&
+                    (pressedAt.Value - ev.mousePosition).sqrMagnitude < 16 &&
+                    table.TryTouch(preview.camera.ViewportPointToRay(p), out _))
+                {
+                    moving = true;
+                    Repaint();
+                }
                 EditorGUIUtility.AddCursorRect(rect, MouseCursor.Orbit);
                 if (ev.type == EventType.MouseDrag && ev.button == 0)
                 {
+                    if (pressedAt.HasValue && (pressedAt.Value - ev.mousePosition).sqrMagnitude >= 16) pressedAt = null;
                     yaw += ev.delta.x * .42f;
                     pitch = Mathf.Clamp(pitch - ev.delta.y * .38f, 12, 89);
                     ev.Use(); Repaint();
@@ -83,6 +100,7 @@ namespace CatCard.EditorTools
                     ev.Use(); Repaint();
                 }
             }
+            if (ev.type == EventType.MouseUp) pressedAt = null;
             if (ev.type != EventType.Repaint) return;
             var before = Shader.GetGlobalVector("_CatWindow");
             var lamp = Shader.GetGlobalVector("_CatLamp");
@@ -107,10 +125,12 @@ namespace CatCard.EditorTools
             preview = new PreviewRenderUtility();
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(Path);
             table = preview.InstantiatePrefabInScene(source).GetComponent<Tabletop>();
+            windowAmount = table.windowLight;
             preview.lights[0].intensity = 1;
             preview.lights[0].shadows = LightShadows.Soft;
             preview.lights[1].intensity = 0;
             table.Show(preview.lights[0], Aspect);
+            table.Tick(1.4f, Aspect);
             lastDraw = EditorApplication.timeSinceStartup;
         }
 
@@ -126,7 +146,7 @@ namespace CatCard.EditorTools
             camera.aspect = Aspect;
             camera.fieldOfView = 34;
             table.props.gameObject.SetActive(props);
-            table.windowLight = window ? 1 : 0;
+            table.windowLight = window ? windowAmount : 0;
             double now = EditorApplication.timeSinceStartup;
             table.Tick(moving ? Mathf.Min((float)(now - lastDraw), .055f) : 0, Aspect);
             lastDraw = now;

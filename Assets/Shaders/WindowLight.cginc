@@ -5,7 +5,7 @@
 #include "AutoLight.cginc"
 
 float4 _CatWindow;   // local time, side of the room, intensity, moonlight
-float4 _CatLamp;     // table width relative to 16:9, breeze
+float4 _CatLamp;     // width relative to 16:9, breeze, beam drift, transmission
 
 float leafShade(float2 p, float2 direction)
 {
@@ -20,6 +20,7 @@ float windowBeam(float3 world)
     // raised rim and the cards, including cards flipping through the light.
     float2 p = world.xz - world.y * _WorldSpaceLightPos0.xz / max(.25, _WorldSpaceLightPos0.y);
     p.x *= _CatWindow.y / max(.1, _CatLamp.x);
+    p += float2(1,.33) * _CatLamp.z;
     float2 pane = float2(p.x+.58*p.y, p.y-.28*p.x);
     float band = smoothstep(-9.8,-7.7,pane.x) * (1-smoothstep(-3.6,-.22,pane.x));
     band *= smoothstep(-2.6,1.4,pane.y);
@@ -32,7 +33,7 @@ float windowBeam(float3 world)
     branch += leafShade(q-float2(-7.22,1.62),float2(.33,-.94));
     branch += leafShade(q-float2(-6.63,3.57),float2(.5,.864));
     branch += leafShade(q-float2(-5.02,1.57),float2(.82,-.57));
-    return _CatWindow.z * saturate(band * (.045+.955*bars) * (1-.87*saturate(branch)));
+    return _CatWindow.z * _CatLamp.w * saturate(band * (.045+.955*bars) * (1-.87*saturate(branch)));
 }
 
 float3 roomLight(float3 world, float3 normal, float visibility)

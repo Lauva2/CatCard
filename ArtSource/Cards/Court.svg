@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 510" color="#232b39">
+  <title>CatCard • Court panel</title>
+  <g id="frame" fill="currentColor">
+    <path d="M101 37H259L280 58V452L259 473H101L80 452V58Z"/>
+    <path d="M104 44H256L273 61V449L256 466H104L87 449V61Z" fill="none" stroke="#f1c77f" stroke-width="2.5"/>
+    <path d="M113 72H148M212 72H247M113 438H148M212 438H247" stroke="#f1c77f" stroke-width="2.5"/>
+    <path d="M108 72L114 66L120 72L114 78ZM252 72L246 66L240 72L246 78ZM108 438L114 432L120 438L114 444ZM252 438L246 432L240 438L246 444Z" fill="#f1c77f"/>
+  </g>
+</svg>

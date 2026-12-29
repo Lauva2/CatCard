@@ -6,7 +6,7 @@ namespace CatCard
     // at rest. Position and rotation are relative to the authored pose in the prefab.
     public sealed class TableAccent : MonoBehaviour
     {
-        public enum Kind { Paw, Leaf, Yarn, Mouse, Tail, Bell }
+        public enum Kind { Kitten, Leaf, Yarn, Mouse, Tail, Bell }
         public Kind kind;
         public float phase;
         public Transform[] joints = System.Array.Empty<Transform>();
@@ -14,6 +14,7 @@ namespace CatCard
         private Vector3 rest;
         private Quaternion neutral;
         private Quaternion[] rotations;
+        private float touchedAt = -10;
 
         internal void Bind()
         {
@@ -29,17 +30,44 @@ namespace CatCard
             return s * s;
         }
 
-        // Feet and toys block ambient light even directly beneath the key light.
+        internal bool Touch(Ray ray, float age)
+        {
+            // The few moving pieces only need a handful of local hit volumes.
+            // Using their live transforms keeps them aligned on wider tables.
+            float scale = Mathf.Abs(transform.lossyScale.x);
+            bool Hits(Vector3 centre, float radius) =>
+                Vector3.Cross(centre - ray.origin, ray.direction).sqrMagnitude <= radius*radius*scale*scale;
+            bool hit;
+            switch (kind)
+            {
+                case Kind.Mouse:
+                    hit = Hits(transform.TransformPoint(0, -.18f, .36f), .51f)
+                       || Hits(transform.TransformPoint(0, .48f, .33f), .36f);
+                    break;
+                case Kind.Yarn: hit = Hits(transform.position, .74f); break;
+                case Kind.Bell: hit = Hits(transform.TransformPoint(0, -.33f, .092f), .35f); break;
+                case Kind.Tail:
+                    hit = false;
+                    for (int i = 0; i < joints.Length && !hit; i++)
+                    {
+                        float t = (i + .5f) / joints.Length;
+                        float x = .13f * Mathf.Sin(Mathf.PI*t) - .48f * t*t*t;
+                        hit = Hits(joints[i].TransformPoint(x, .215f, .39f), .39f);
+                    }
+                    break;
+                default: return false;
+            }
+            if (hit) touchedAt = age;
+            return hit;
+        }
+
+        // Toys block ambient light even directly beneath the key light.
         // Local Y follows the length of the imported Blender objects.
         internal void CastContact(Tabletop table)
         {
             var pivot = transform;
             switch (kind)
             {
-                case Kind.Paw:
-                    table.ContactShadow(pivot.TransformPoint(0, -1.3f, 0), pivot.TransformPoint(0, .26f, 0),
-                        .85f, .72f - Mathf.Clamp01(pivot.position.y * 4) * .6f);
-                    break;
                 case Kind.Mouse:
                     table.ContactShadow(pivot.TransformPoint(0, -.38f, 0), pivot.TransformPoint(0, .46f, 0),
                         .69f, .68f - Mathf.Clamp01(pivot.position.y * 5) * .5f);
@@ -67,37 +95,22 @@ namespace CatCard
         {
             float t = time + phase;
             float response = Pulse(reaction, .58f);
+            float pet = time - touchedAt;
             Vector3 offset = default, euler = default;
             switch (kind)
             {
-                case Kind.Paw:
-                    // Reach, touch down, then draw the wrist back. Each toe flexes
-                    // around its own knuckle, slightly later than the previous one.
-                    float beat = t % 8.4f;
-                    float reach = Pulse(beat, 2.1f);
-                    float lift = Pulse(beat, .86f) + .7f * Pulse(beat - 1.24f, .78f);
-                    offset = new Vector3(-.05f * reach, .135f * lift + .04f * response,
-                        .43f * reach + .085f * response + .022f * Mathf.Sin(t * 1.72f));
-                    euler = new Vector3(-7 * lift, -4 * reach, 4 * lift);
-                    for (int i = 0; i < joints.Length; i++)
-                    {
-                        float press = Pulse(beat - .74f - .035f * i, .65f) + .6f * response;
-                        joints[i].localRotation = rotations[i] * Quaternion.Euler(
-                            (4 * lift - 4 * press) * amount, 0, (i - 1.5f) * press * 4 * amount);
-                    }
-                    break;
                 case Kind.Leaf:
                     float wind = Mathf.Sin(1.35f * t) + .4f * Mathf.Sin(t * 2.1f);
                     euler = new Vector3(2.8f * wind, 4.2f * Mathf.Sin(t * .83f), 3.6f * wind);
                     break;
                 case Kind.Yarn:
-                    float roll = .16f * Pulse(t % 7.2f, 2.15f) + .062f * response;
+                    float roll = .16f * Pulse(t % 7.2f, 2.15f) + .062f * response + .42f * Pulse(pet, 1.35f);
                     offset.x = roll;
                     euler.z = -roll / .72f * Mathf.Rad2Deg;
                     break;
                 case Kind.Mouse:
-                    float hop = Pulse(t % 7.2f, 1.14f);
-                    offset = new Vector3(.035f * hop, .053f * hop + .024f * response, .18f * hop);
+                    float hop = Pulse(t % 7.2f, 1.14f) + Pulse(pet, .49f);
+                    offset = new Vector3(.035f * hop, .053f * hop + .024f * response + .17f * Pulse(pet, .49f), .18f * hop);
                     euler = new Vector3(-5 * hop, 8 * hop - 4 * response, -5 * hop);
                     break;
                 case Kind.Tail:
@@ -106,7 +119,7 @@ namespace CatCard
                     for (int i = 0; i < joints.Length; i++)
                     {
                         float wave = Mathf.Sin(t * 1.17f - .6f * i);
-                        float flick = Pulse(reaction - .042f * i, .63f);
+                        float flick = Pulse(reaction - .042f * i, .63f) + 1.9f * Pulse(pet - .039f * i, .47f);
                         float yaw = (3.5f + i * .7f) * wave + (i - 2.5f) * 2.2f * flick;
                         joints[i].localRotation = rotations[i] * Quaternion.Euler(
                             amount * (flick + .65f * (1 + wave)), 0, yaw * amount);
@@ -115,7 +128,9 @@ namespace CatCard
                 case Kind.Bell:
                     float tick = t % 6.83f;
                     float sway = Mathf.Sin(tick * 4.6f) * Mathf.Exp(-1.15f * tick);
-                    euler.y = 11 * sway + 10 * Mathf.Sin(reaction * 13) * Mathf.Exp(-4 * reaction);
+                    float swing = Mathf.Sin(pet * 16) * Mathf.Exp(-3.2f * pet);
+                    euler.y = 11 * sway + 10 * Mathf.Sin(reaction * 13) * Mathf.Exp(-4 * reaction) + 32 * swing;
+                    euler.x = -16 * Mathf.Abs(swing);
                     euler.z = 3 * sway;
                     break;
             }

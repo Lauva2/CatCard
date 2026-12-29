@@ -14,47 +14,42 @@ def smooth(keys, value):
             return mix(a[1:],b[1:],t)
     return keys[-1][1:]
 
-def paw(parent):
-    wrist=accent('Paw',parent)
-    paw=Form('Fleece')
-    sections=[]
-    outline=[(-3.2,.49,.445,.50),(-1.5,.465,.426,.468),(-.62,.404,.371,.396),
-             (-.25,.435,.363,.37),(.06,.51,.346,.356),(.18,.535,.338,.347),
-             (.33,.513,.309,.320),(.47,.408,.235,.274),(.56,.227,.153,.25),
-             (.60,.029,.027,.237)]
-    for i in range(140):
-        y=-3.2+3.80*i/139
-        w,h,z=smooth(outline,y)
-        sections.append((.037*sin(y*2.6),y,z,w,h))
-    def ginger(p,a,i):
-        x,y,z=p
-        stripe=sin(10.6*y+1.8*cos(2*a)+.62*sin(4*a+y)+.15*sin(a*17))
-        ink=mix(rgb(0xee9a46),rgb(0xa54019),(stripe+.26*cos(a*3.2)-.38)*2.2)
-        ink=mix(ink,rgb(0xffcd87),.22+.10*sin(a*2+y*1.6))
-        return mix(ink,rgb(0xffdfab),(y+.107+.081*sin(2*a)+.025*sin(11*a))*10)
-    paw.loft(sections,ginger,52)
-    paw.object('Ginger foreleg',wrist)
-    for i in range(4):
-        outer = i in (0,3)
-        angle=-(i-1.5)*4.3
-        x=(i-1.5)*.234
-        toe=Form('Fleece')
-        toe.oval((0,.142,0),(.178 if outer else .181,.225 if outer else .264,
-                 .204 if outer else .231),0xffdfab,22,Quaternion(X,-.064))
-        toe.object('Toe_'+str(i),wrist,(x,.231 if outer else .319,.242 if outer else .255),angle)
-
 def plant(parent):
+    # The planter sits beyond the camera crop. Keep the stems attached from
+    # any editor viewing angle, even when the leaves are turning in the light.
+    pot=Form('Paint')
+    centre=Vector((.92,.645,0))
+    walls=[]
+    for radius,z,c in ((.437,-1.205,0x753d2c),(.463,-1.174,0xae502f),
+            (.607,-.24,0xc8693e),(.665,-.223,0xf09357),(.671,-.086,0xe47b41),
+            (.648,-.055,0xef9860),(.57,-.055,0xf29a61),(.567,-.164,0x813d29),
+            (.552,-.16,0x4a2617),(.154,-.145,0x56351d)):
+        walls.append([pot.point(centre+radius*(X*cos(j*tau/42)+Y*sin(j*tau/42))+Z*z,c) for j in range(42)])
+    pot.skin(walls)
+    pot.object('Terracotta',parent)
+    stems=Form('Foliage')
     for idx,(ox,oy,oz,angle,length,wide) in enumerate((
-        (.5,.54,.14,151,2.36,.54),(.24,.34,.29,111,1.79,.53),
-        (.06,.17,.03,178,1.69,.47),(.16,.5,.36,134,1.47,.48))):
+        (-.14,.19,.326,146,2.14,.512),(-.215,-.05,.14,104,1.31,.431),
+        (.107,-.32,.035,177,1.55,.44),(-.202,.38,.989,135,1.31,.435))):
+        end=Vector((ox,oy,oz))
+        tangent=Quaternion(Z,radians(angle)) @ Y
+        root=centre+Vector((.055*(idx-1.5),.065*sin(idx*1.9),-.21))
+        # Curve out of the pot upright and meet the petiole tangentially.
+        arc=root.lerp(end,.19)+Z*(.77+.38*oz)
+        neck=end-.31*tangent-Z*.058
+        stems.cord([(1-t)**3*root+3*t*(1-t)**2*arc+3*t*t*(1-t)*neck+t**3*end
+                    for t in (j/24 for j in range(25))],.044,0x5e8034,7,end=.72)
         stem=accent('Leaf',parent,(ox,oy,oz),angle)
         f=Form('Foliage')
+        # The young, upper leaf arches over the three trailing leaves. Keep
+        # clearance as the neighbouring blades sway in opposite directions.
+        droop=.025 if idx==3 else .35
         def edge(t,w):
             u=t*pi
             r=wide*(max(.00008,sin(u))**.69)*(1.19-.53*t)
-            return Vector((r*w+sin(u)*.089, .39+t*length-.16*w*w*(1-t),
-                -.158*t - .35*t*t + .199*sin(u) + .103*w*w*sin(u) + .125*w*sin(t*pi*1.2+idx)))
-        f.cord([(0,-.12,0),(.04,.14,.017),edge(0,0)],.029,0x68823d,8,end=.65)
+            return Vector((r*w+sin(u)*.089, .39+t*length-.14*w*w*sin(u)*(1-t),
+                -.13*t - droop*t*t + .199*sin(u) + .103*w*w*sin(u) + .114*w*sin(t*pi*1.2+idx)*sin(u)**.45))
+        f.cord([(0,-.014,-.002),(.003,.09,.016),(.02,.23,.016),edge(0,0)],.029,0x68823d,8,end=.65)
         rings=[]
         for i in range(31):
             t=i/30
@@ -79,6 +74,7 @@ def plant(parent):
                 f.cord([edge(.10+.14*i+.18*(j/10)**1.45,side*.92*j/10)+.015*Z for j in range(11)],
                         .006,0xaab25b,n=4,end=.18)
         f.object('Pothos blade',stem)
+    stems.object('Vines',parent)
 
 def yarn(parent):
     roll=accent('Yarn',parent,(0,0,.71))

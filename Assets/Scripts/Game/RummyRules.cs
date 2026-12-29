@@ -10,19 +10,25 @@ namespace CatCard
     {
         public int Mask, Points, BaseScore, Multiplier, Changed;
         public bool Run, Set, Moved;
+        public Partners Bonuses;
         public int[][] Groups;
         public int Total => BaseScore * Multiplier;
         public bool Dual => Run && Set;
     }
 
-    // Cards are unique integers 0..35. The selection mask indexes hand slots, not card IDs.
+    // Cards are unique integers 0..51. The selection mask indexes hand slots, not card IDs.
     public static class RummyRules
     {
-        public const int DeckSize = 36;
-        public static int Suit(int card) => card / 9;
-        public static int Rank(int card) => card % 9 + 1;
+        public const int SuitCount = 4;
+        public const int RanksPerSuit = 13;
+        public const int DeckSize = SuitCount * RanksPerSuit;
         private static readonly string[] Suits = { "黑桃", "红桃", "方块", "梅花" };
-        public static string Name(int card) => Suits[Suit(card)] + Rank(card);
+        private static readonly string[] Labels = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" };
+
+        public static int Suit(int card) => card / RanksPerSuit;
+        public static int Rank(int card) => card % RanksPerSuit + 1;
+        public static int PipValue(int card) => Math.Min(10, Rank(card));
+        public static string Name(int card) => Suits[Suit(card)] + Labels[Rank(card) - 1];
         public static bool IsRun(int[] group) => Suit(group[0]) == Suit(group[1]);
         public static int Count(int bits)
         {
@@ -35,20 +41,20 @@ namespace CatCard
         private static List<int[]> BuildCatalog()
         {
             var all = new List<int[]>();
-            for (int s = 0; s < 4; s++)
-            for (int start = 0; start < 7; start++)
-            for (int end = 9; end >= start + 3; end--)
+            for (int s = 0; s < SuitCount; s++)
+            for (int start = 0; start <= RanksPerSuit - 3; start++)
+            for (int end = RanksPerSuit; end >= start + 3; end--)
             {
                 var run = new int[end - start];
-                for (int k = 0; k < run.Length; k++) run[k] = s * 9 + start + k;
+                for (int k = 0; k < run.Length; k++) run[k] = s * RanksPerSuit + start + k;
                 all.Add(run);
             }
-            for (int rank = 0; rank < 9; rank++)
-            for (int omit = -1; omit < 4; omit++)
+            for (int rank = 0; rank < RanksPerSuit; rank++)
+            for (int omit = -1; omit < SuitCount; omit++)
             {
-                var set = new int[omit < 0 ? 4 : 3];
+                var set = new int[omit < 0 ? SuitCount : SuitCount - 1];
                 int index = 0;
-                for (int s = 0; s < 4; s++) if (s != omit) set[index++] = s * 9 + rank;
+                for (int s = 0; s < SuitCount; s++) if (s != omit) set[index++] = s * RanksPerSuit + rank;
                 all.Add(set);
             }
             return all;
@@ -100,7 +106,7 @@ namespace CatCard
                         if (slots[id] != 0)
                         {
                             choice.Mask |= slots[id];
-                            choice.Points += Rank(id);
+                            choice.Points += PipValue(id);
                         }
                         else if (old[id] == 0) { possible = false; break; }
                         else if (old[id] != type) choice.Changed++;
@@ -156,11 +162,14 @@ namespace CatCard
                 bool run = (flags & Run) != 0, set = (flags & Set) != 0, moved = (flags & Move) != 0;
                 int n = Count(mask);
                 int baseScore = points + (run ? 10 : 0) + (set ? 10 : 0);
-                if ((cats & Partners.Orange) != 0 && n >= 3) baseScore += 10;
+                var bonuses = cats & (n >= 3 ? Partners.Orange : Partners.Ragdoll);
+                if (run) bonuses |= cats & Partners.Calico;
+                if (set) bonuses |= cats & Partners.Black;
+                if ((bonuses & Partners.Orange) != 0) baseScore += 10;
                 int mult = 1 + (run && set ? 1 : 0) + (moved ? 1 : 0);
-                if ((cats & Partners.Ragdoll) != 0 && n <= 2) mult += 2;
-                if ((cats & Partners.Calico) != 0 && run) mult++;
-                if ((cats & Partners.Black) != 0 && set) mult++;
+                if ((bonuses & Partners.Ragdoll) != 0) mult += 2;
+                if ((bonuses & Partners.Calico) != 0) mult++;
+                if ((bonuses & Partners.Black) != 0) mult++;
                 int total = mult * baseScore;
                 if (Moves.TryGetValue(mask, out var prev) &&
                     (prev.Total > total || prev.Total == total &&
@@ -171,7 +180,7 @@ namespace CatCard
                 Moves[mask] = new ScoredPlay
                 {
                     Mask = mask, Groups = groups, Points = points, BaseScore = baseScore, Multiplier = mult,
-                    Run = run, Set = set, Moved = moved, Changed = changed
+                    Run = run, Set = set, Moved = moved, Changed = changed, Bonuses = bonuses
                 };
             }
         }

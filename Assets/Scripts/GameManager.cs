@@ -26,7 +26,7 @@ namespace CatCard
                                  UI.IsOpen<PauseUI>() || UI.IsOpen<RulesUI>() || UI.IsOpen<ResultUI>();
         internal bool Ready => Phase == GamePhase.Playing && Round.Status == RoundStatus.Playing &&
                                !IsBlocked && Table && !Table.Busy;
-        private AsyncOperationHandle<GameObject> cardHandle;
+        private AsyncOperationHandle<GameObject> deckHandle;
         private bool popupPending;
         private static bool enterTable;
 
@@ -82,7 +82,7 @@ namespace CatCard
             Phase = GamePhase.Loading;
             try
             {
-                if (!cardHandle.IsValid()) cardHandle = Addressables.LoadAssetAsync<GameObject>("Cards/PlayingCard");
+                if (!deckHandle.IsValid()) deckHandle = Addressables.LoadAssetAsync<GameObject>(CardDeck.Address);
                 var cover = await UI.OpenAsync<CurtainUI>();
                 if (!this) return;
                 await cover.Fade(1, boot ? 0 : .14f);
@@ -93,15 +93,16 @@ namespace CatCard
                     var request = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
                     while (!request.isDone) await Task.Yield();
                 }
-                while (!cardHandle.IsDone) await Task.Yield();
+                while (!deckHandle.IsDone) await Task.Yield();
                 if (!this) return;
-                if (cardHandle.Status != AsyncOperationStatus.Succeeded)
-                    throw new InvalidOperationException("Card prefab load failed", cardHandle.OperationException);
-                var card = cardHandle.Result.GetComponent<CardView>();
+                if (deckHandle.Status != AsyncOperationStatus.Succeeded)
+                    throw new InvalidOperationException("Card deck load failed", deckHandle.OperationException);
+                var deck = deckHandle.Result.GetComponent<CardDeck>();
                 Table = FindObjectOfType<CardTable>();
-                if (!Table || !card) throw new InvalidOperationException("Missing CardTable or CardView");
+                if (!Table || !deck || deck.Count != RummyRules.DeckSize)
+                    throw new InvalidOperationException("Missing CardTable or incomplete CardDeck");
                 bool menu = scene == MenuScene;
-                Table.Initialize(this, card, menu);
+                Table.Initialize(this, deck, menu);
                 if (menu)
                     await UI.OpenAsync<MainMenuUI>();
                 else
@@ -197,9 +198,14 @@ namespace CatCard
             if (!Ready) return;
             if (Round.CanRedraw) { Exchange(); return; }
             if (!Round.Play()) { Table.Reject(); return; }
-            Sound.Score(Round.LastPlay.Multiplier);
             Table.Resolve();
             Refresh();
+        }
+
+        internal void PlayLanded()
+        {
+            Sound.Score(Round.LastPlay.Multiplier);
+            UI.Find<GameHudUI>()?.Award();
         }
 
         public void Exchange()
@@ -255,7 +261,7 @@ namespace CatCard
         {
             if (Instance != this) return;
             Instance = null;
-            if (cardHandle.IsValid()) Addressables.Release(cardHandle);
+            if (deckHandle.IsValid()) Addressables.Release(deckHandle);
         }
     }
 }
