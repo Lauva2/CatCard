@@ -1,0 +1,6 @@
+{
+  "spades":   { "ink": "#232b39", "background": "#b0dfeb" },
+  "hearts":   { "ink": "#bf304d", "background": "#ffced6" },
+  "diamonds": { "ink": "#ae550d", "background": "#ffdb89" },
+  "clubs":    { "ink": "#09795e", "background": "#bce2cf" }
+}

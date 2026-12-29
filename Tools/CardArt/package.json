@@ -1,0 +1,10 @@
+{
+  "name": "catcard-art",
+  "private": true,
+  "scripts": {
+    "draw": "node draw.cjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  }
+}

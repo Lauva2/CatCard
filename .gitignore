@@ -9,6 +9,13 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 /[Cc]odeCoverage/
+/Tools/CardArt/node_modules/
+
+# Generated Addressables build artifacts
+/Assets/AddressableAssetsData/*/addressables_content_state.bin*
+/Assets/AddressableAssetsData/link.xml*
+/Assets/StreamingAssets/aa/
+/Assets/StreamingAssets/aa.meta
 
 # IDE caches and Unity-generated solution files
 /.vs/
