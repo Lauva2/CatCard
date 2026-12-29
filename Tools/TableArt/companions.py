@@ -1,0 +1,235 @@
+"""Separate hinged, rolling and skinned ornaments for the four table edges."""
+import bpy
+from math import sin, cos, pi, tau, sqrt, radians
+from mathutils import Quaternion, Vector
+from model import X, Y, Z, Form, child, accent, rgb, mix
+
+def smooth(keys, value):
+    # Smooth interpolation of section centres and radii without over-shoot.
+    for i, row in enumerate(keys[1:]):
+        if value <= row[0]:
+            a, b = keys[i], row
+            t = (value-a[0])/(b[0]-a[0])
+            t = t*t*(3-2*t)
+            return mix(a[1:],b[1:],t)
+    return keys[-1][1:]
+
+def paw(parent):
+    wrist=accent('Paw',parent)
+    paw=Form('Fleece')
+    sections=[]
+    outline=[(-3.2,.49,.445,.50),(-1.5,.465,.426,.468),(-.62,.404,.371,.396),
+             (-.25,.435,.363,.37),(.06,.51,.346,.356),(.18,.535,.338,.347),
+             (.33,.513,.309,.320),(.47,.408,.235,.274),(.56,.227,.153,.25),
+             (.60,.029,.027,.237)]
+    for i in range(140):
+        y=-3.2+3.80*i/139
+        w,h,z=smooth(outline,y)
+        sections.append((.037*sin(y*2.6),y,z,w,h))
+    def ginger(p,a,i):
+        x,y,z=p
+        stripe=sin(10.6*y+1.8*cos(2*a)+.62*sin(4*a+y)+.15*sin(a*17))
+        ink=mix(rgb(0xee9a46),rgb(0xa54019),(stripe+.26*cos(a*3.2)-.38)*2.2)
+        ink=mix(ink,rgb(0xffcd87),.22+.10*sin(a*2+y*1.6))
+        return mix(ink,rgb(0xffdfab),(y+.107+.081*sin(2*a)+.025*sin(11*a))*10)
+    paw.loft(sections,ginger,52)
+    paw.object('Ginger foreleg',wrist)
+    for i in range(4):
+        outer = i in (0,3)
+        angle=-(i-1.5)*4.3
+        x=(i-1.5)*.234
+        toe=Form('Fleece')
+        toe.oval((0,.142,0),(.178 if outer else .181,.225 if outer else .264,
+                 .204 if outer else .231),0xffdfab,22,Quaternion(X,-.064))
+        toe.object('Toe_'+str(i),wrist,(x,.231 if outer else .319,.242 if outer else .255),angle)
+
+def plant(parent):
+    for idx,(ox,oy,oz,angle,length,wide) in enumerate((
+        (.5,.54,.14,151,2.36,.54),(.24,.34,.29,111,1.79,.53),
+        (.06,.17,.03,178,1.69,.47),(.16,.5,.36,134,1.47,.48))):
+        stem=accent('Leaf',parent,(ox,oy,oz),angle)
+        f=Form('Foliage')
+        def edge(t,w):
+            u=t*pi
+            r=wide*(max(.00008,sin(u))**.69)*(1.19-.53*t)
+            return Vector((r*w+sin(u)*.089, .39+t*length-.16*w*w*(1-t),
+                -.158*t - .35*t*t + .199*sin(u) + .103*w*w*sin(u) + .125*w*sin(t*pi*1.2+idx)))
+        f.cord([(0,-.12,0),(.04,.14,.017),edge(0,0)],.029,0x68823d,8,end=.65)
+        rings=[]
+        for i in range(31):
+            t=i/30
+            ring=[]
+            for side in (1,-1):
+                for k in range(-10,11):
+                    w=k*.10*side
+                    pos=edge(t,w)
+                    pos.z += side*.013
+                    pigment = mix(rgb(0x275c3b),rgb(0x8baa48),.48+.26*w+.2*cos(t*9+idx))
+                    pale = .33*sin(6*t+2*w+idx)+.16*sin(17*t-4*w)+.15*cos(21*w+7*t)
+                    pigment = mix(pigment,rgb(0xdcc85a),max(0,pale+abs(w)*.35-.26)*1.65)
+                    ring.append(f.point(pos,pigment))
+            rings.append(ring)
+        f.skin(rings, caps=False)
+        for edge_row in (rings[0],rings[-1]):
+            for n in range(20):
+                f.face(edge_row[n],edge_row[n+1],edge_row[-n-2],edge_row[-n-1])
+        f.cord([edge(i/20,0)+.017*Z for i in range(21)],.015,0xb2b95d,n=6,end=.10)
+        for side in (-1,1):
+            for i in range(5):
+                f.cord([edge(.10+.14*i+.18*(j/10)**1.45,side*.92*j/10)+.015*Z for j in range(11)],
+                        .006,0xaab25b,n=4,end=.18)
+        f.object('Pothos blade',stem)
+
+def yarn(parent):
+    roll=accent('Yarn',parent,(0,0,.71))
+    ball=Form('Fleece')
+    ball.oval((0,0,0),(.66,.66,.66),0xab4346,30)
+    shades=[0xd7655b,0xef8c72,0xc54e51,0xe47a65,0xe8856e,0xd86558,0xe57762]
+    # Bundles of adjacent turns. Alternate their axes and build up the outer layers.
+    for k in range(7):
+        q=Quaternion(Z,k*2.12) @ Quaternion(X,.48+.38*k)
+        r=.656+.011*k
+        for j in range(7):
+            h=(j-3)*.056
+            def turn(a):
+                shift = h+.073*sin(2*a+.74*k)
+                radius = sqrt(r*r-shift*shift)
+                return q @ Vector((radius*cos(a),radius*sin(a),shift))
+            ball.cord([turn(tau*i/56) for i in range(56)],.032,shades[(k*2+j)%7],n=7,close=True)
+    ball.object('Wrapped coral wool',roll)
+    loose=Form('Fleece')
+    thread=[(.03+.037*i,.024+.204*sin(i*.077)+.144*sin(i*.141+.65),.042+.2*max(0,1-i/16)**2)
+            for i in range(67)]
+    loose.cord(thread,.036,0xe67861,n=8)
+    loose.object('Loose yarn',parent)
+
+def mouse(parent):
+    pivot=accent('Mouse',parent)
+    body=Form('Fleece')
+    profile=[(-.83,.01,.01,.365),(-.76,.20,.20,.362),(-.55,.36,.32,.343),
+             (-.23,.44,.365,.37),(.02,.41,.34,.359),(.36,.34,.276,.305),
+             (.67,.222,.19,.242),(.83,.107,.093,.211),(.885,.012,.017,.195)]
+    sections=[]
+    for i in range(52):
+        y=-.83+1.715*i/51
+        w,h,z=smooth(profile,y)
+        sections.append((0,y,z,w,h))
+    body.loft(sections,0xe9d2ab,32)
+    body.oval((0,.878,.238),(.099,.077,.078),0xe28177)
+    for s in (-1,1):
+        turn=Quaternion(Y,s*.59) @ Quaternion(X,-.48)
+        body.oval((s*.326,.032,.611),(.178,.106,.203),0xd58d78,18,turn)
+        body.oval((s*.345,.069,.664),(.137,.086,.156),0xf7aa96,18,turn)
+        body.finish='Enamel'
+        body.oval((s*.202,.52,.445),(.058,.057,.061),0x34242b)
+        body.oval((s*.196,.531,.494),(.02,.02,.016),0xfff4dc,10)
+        body.finish='Paint'
+        for j in range(3):
+            body.cord([(s*(.133+t*.043),.725+.008*t*(j-1)+.08*sin(t*.29+j),.269+.049*sin(.25*t))
+                       for t in range(11)],.008,0xfff3d4,n=5,end=.23)
+    body.finish='Fleece'
+    body.cord([(.33*sin(t/12),-.69-.038*t,.068+.27*max(0,1-t/15)**2) for t in range(40)],
+              .036,0xde7c76,8,end=.74)
+    for j in range(11):
+        y=-.55+j*.089
+        def seam(v):
+            w,h,z=smooth(profile,v)
+            return (.008*sin(10*v),v,z+h+.005)
+        body.cord([seam(y),seam(y+.031),seam(y+.055)],.011,0xb76552,n=5)
+    body.object('Hand sewn mouse',pivot)
+
+def tail(parent):
+    pivot=accent('Tail',parent)
+    length=3.04
+    def axis(t):
+        return Vector((.48*t*t*t-.13*sin(pi*t),length*t,.375+.043*sin(pi*t)))
+    body=Form('Fleece')
+    rings=[]
+    for i in range(132):
+        t=i/131
+        center=axis(t)
+        radius=(.35-.111*t+.045*sin(pi*t))*sqrt(max(.0008,1-max(0,(t-.9)*10)**2))
+        rings.append((center.x,center.y,center.z,radius,radius*.94))
+    def stripes(p,a,i):
+        t=i/131
+        k=sin(t*10.2*pi+.48*sin(3*a)+.12*sin(a*11+t*4))
+        col=mix(rgb(0xa39a94),rgb(0x4b4450),(k-.14)*2.7)
+        return mix(col,rgb(0xf0d6b4),(t-.854+.012*sin(5*a))*42)
+    body.loft(rings,stripes,36)
+    obj=body.object('Ringed tail',pivot)
+    # One continuous surface, with weights fading between neighbouring bones.
+    skeleton=bpy.data.armatures.new('Tail rig')
+    rig=child('Tail rig',pivot,data=skeleton)
+    bpy.context.view_layer.objects.active=rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    previous=None
+    count=7
+    for i in range(count):
+        bone=skeleton.edit_bones.new('Curl_'+str(i))
+        bone.head=(0,length*i/count,0)
+        bone.tail=(0,length*(i+1)/count,0)
+        if previous:
+            bone.parent=previous
+            bone.use_connect=True
+        previous=bone
+    bpy.ops.object.mode_set(mode='OBJECT')
+    obj.modifiers.new('Flexible spine','ARMATURE').object=rig
+    groups=[obj.vertex_groups.new(name=b.name) for b in skeleton.bones]
+    for vertex in obj.data.vertices:
+        t=max(0,min(count-1,vertex.co.y/length*count-.5))
+        n=int(t)
+        groups[n].add([vertex.index],1-(t-n),'REPLACE')
+        if t>n:
+            groups[n+1].add([vertex.index],t-n,'REPLACE')
+
+def collar(parent):
+    band=Form()
+    def base(t):
+        return Vector((t,-.38+.315*t*t,.048))
+    for lift,width,color in ((0,.36,0x7e3823),(.05,.316,0xad4431)):
+        rows=[]
+        for i in range(67):
+            a=-2.4+i*.07
+            p=base(a)+Z*lift
+            across=Vector((-.63*a,1,0)).normalized()
+            rows.append([band.point(p+across*(w*width)+Z*z,color)
+                         for w,z in ((-.5,0),(-.5,.032),(-.47,.048),(.47,.048),(.5,.032),(.5,0))])
+        band.skin(rows)
+    for sign in (-1,1):
+        for j in range(34):
+            a=-2.25+.12*j
+            band.cord([base(t)+Vector((-.63*t,1,0)).normalized()*sign*.124+.102*Z
+                       for t in (a,a+.072)],.008,0xeaa56d,n=5)
+    for j in range(4):
+        band.oval(base(.86+j*.264)+.102*Z,(.037,.039,.011),0x472521,10)
+    link=base(.51)
+    band.finish='Brass'
+    band.ring(link+.048*Z,.084*X,.27*Y,.033,0xeab452)
+    band.ring(link-.28*Y+.068*Z,.109*X,.132*Y,.023,0xe6a841)
+    band.object('Saddle stitch collar',parent)
+    pivot=accent('Bell',parent,link-.36*Y+.11*Z,-17)
+    bell=Form('Brass')
+    c=Vector((0,-.33,.092))
+    bell.oval(c,(.237,.24,.232),0xe7a53c,28)
+    bell.ring(c,.238*X,.236*Z,.019,0xf1ba52,40)
+    bell.ring((0,-.055,.07),.086*Y,.069*Z,.021,0xe7ad4c)
+    bell.finish='Paint'
+    bell.oval(c-.12*Y+.199*Z,(.056,.039,.019),0x472826,16,Quaternion(X,.55))
+    bell.cord([c+Vector((0,-.24*sin(.52+j*.093),.233*cos(.52+j*.093))) for j in range(13)],
+              .014,0x552f1b)
+    bell.object('Brass jingle',pivot)
+
+def notebook(parent):
+    cover=Form()
+    for z in (.084,.334):
+        cover.slab((0,0,z),2.24,2.73,.08,.086,.026,0x697350)
+    cover.slab((0,0,.259),2.13,2.64,.181,.057,.014,0xe9c993)
+    for i in range(5):
+        cover.slab((0,0,.104+.029*i),2.14,2.65,.01,.05,.004,0xc2a678)
+    cover.slab((-.99,0,.339),.233,2.72,.31,.05,.028,0x535f45)
+    cover.slab((-.55,.50,.19),.129,2.17,.025,.034,.01,0xab4a39)
+    cover.finish='Brass'
+    cover.slab((-.735,0,.338),.018,2.54,.009,.008,.003,0xedbe70)
+    cover.slab((0,1.265,.338),1.48,.018,.009,.008,.003,0xedbe70)
+    cover.object('Bound notebook',parent)

@@ -158,7 +158,8 @@ namespace CatCard
 
         public void Rules()
         {
-            if ((Phase == GamePhase.Menu && !IsBlocked) || Ready) ShowPopup<RulesUI>();
+            if ((Phase == GamePhase.Menu && !IsBlocked) || UI.IsOpen<PauseUI>() || Ready)
+                ShowPopup<RulesUI>();
         }
 
         public void Pause() { if (Ready) ShowPopup<PauseUI>(); }

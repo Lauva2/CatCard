@@ -34,9 +34,26 @@ namespace CatCard.EditorTools
             }
             var card = aa.FindAssetEntry(AssetDatabase.AssetPathToGUID("Assets/Prefabs/Cards/PlayingCard.prefab"));
             Check(card != null && card.address == "Cards/PlayingCard", "Playing card address");
+            foreach (var guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Shaders" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
+                Check(shader && !ShaderUtil.ShaderHasError(shader), "Shader import failed: " + path);
+            }
+            foreach (var table in TablePreviewWindow.Models)
+                ValidateTable(table, table == "Desk" ? scenes[0] : "Assets/Scenes/MainGame.unity");
 
             var game = new RummyRound();
             Check(!game.Play() && !game.Swap(), "Empty selection rejected");
+            var opening = game.Table;
+            game.SelectHint();
+            Check(game.CanPlay && game.Score == 0 && game.Hands == 4 && game.LastPlay == null &&
+                game.Table == opening, "A suggested hand must not resolve the move");
+            game.Clear();
+            game.Toggle(10);
+            Check(!game.CanPlay && !game.Play() && game.CanSwap && game.Score == 0 && game.Table == opening,
+                "Incomplete selection changes no score or board");
+            game.Clear();
             Act(game, 36, true); // Two of hearts and seven of diamonds
             Act(game, 63);
             Check(game.Score == 156 && game.Status == RoundStatus.Passed, "Single-hand clear");
@@ -59,8 +76,28 @@ namespace CatCard.EditorTools
             Check(game.Status == RoundStatus.Failed && !game.Play(), "Hands exhausted");
             game.Retry();
             Act(game, 1); Act(game, 24); Act(game, 1, true); Act(game, 1, true); Act(game, 1, true);
-            Check(game.CanRedraw && game.Swap(true) && game.Hands == 1, "No-move recovery");
-            Debug.Log($"CatCard checks passed. {paths.Length} UI prefabs, 3D card, build scenes and scoring.");
+            Check(!game.HasMoves && !game.CanPlay && game.CanRedraw && game.Swap(true) && game.Hands == 1,
+                "No-move recovery");
+            Debug.Log($"CatCard checks passed. {paths.Length} UI prefabs, 4 tables, 3D card, scenes and scoring.");
+        }
+
+        private static void ValidateTable(string name, string scene)
+        {
+            string path = "Assets/Prefabs/Tables/" + name + ".prefab";
+            Check(AssetDatabase.GetDependencies(scene).Contains(path), scene + " lacks " + name);
+            var table = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Tabletop>();
+            Check(table && table.furniture && table.props, name + " missing model anchors");
+            var materials = table.furniture.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials);
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Tables/" + name + ".png");
+            Check(texture && materials.Any(m => m && m.HasProperty("_TableMap") && m.GetTexture("_TableMap") == texture),
+                name + " missing surface texture");
+            var accents = table.props.GetComponentsInChildren<TableAccent>(true);
+            Check(accents.Length > 0 && accents.All(a => a.joints.All(j => j)), name + " missing prop or joint");
+            if (name == "Scratcher")
+                Check(accents.Any(a => a.kind == TableAccent.Kind.Paw && a.joints.Length == 4), "Paw rig");
+            if (name == "MoonlitSill")
+                Check(table.props.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(s => s.bones.Length == 7)
+                    && accents.Any(a => a.kind == TableAccent.Kind.Tail && a.joints.Length == 7), "Tail rig");
         }
 
         private static void Act(RummyRound r, int bits, bool swap = false)

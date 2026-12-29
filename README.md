@@ -6,7 +6,7 @@
 
 用 Unity 2022.3.62f2 打开项目，等 Package Manager 完成导入后，打开 [MainMenu](Assets/Scenes/MainMenu.unity) 并按 Play。调试牌桌时也能从 [MainGame](Assets/Scenes/MainGame.unity) 开始，游戏会先初始化主菜单中的管理器，再进入牌局。
 
-鼠标单击选牌，左右拖动调整顺序。选好一组牌后，把其中一张向上拖到桌面即可出牌。确认前可以在桌面查看重组结果，在下方查看预计得分。
+鼠标单击选牌，左右拖动调整顺序。「出牌」亮起时，点击按钮或把选中的一张牌向上拖到桌面。出牌后桌面才会重组，分数随之结算。
 
 | 操作 | 快捷键 |
 | --- | --- |
@@ -42,15 +42,17 @@ ui.Hide<RulesUI>();                // 保留实例，方便再次打开
 ui.Close<RulesUI>();               // 移除实例并释放 Addressables 句柄
 ```
 
-## 调整牌面和手感
+## 桌面、牌面和手感
+
+在 Unity 中打开 **CatCard → Tabletop Preview**，可以切换主菜单的木桌和三关的猫抓板、针织毯、月夜窗台。按住鼠标左键旋转视角，滚轮缩放。关闭「道具」和「窗光」可单看桌面。四套模型共用一个 [Blender 源文件](ArtSource/CatCardTables.blend)。模型、材质、光影和落牌反应的调整方法见[桌面美术说明](Docs/TableArt.md)。
 
 - 四种花色各有独立的数字、边框和插画底色。修改 [suits.json](Tools/CardArt/suits.json) 的 `ink` 和 `background` 即可调整配色。黑桃、红桃、方块、梅花分别对应 `spades`、`hearts`、`diamonds`、`clubs`。
 - 仅在重新绘制时需要 Node.js。在 `Tools/CardArt` 下运行 `npm ci` 和 `npm run draw`，会覆盖 `Assets/Art` 下的牌面、牌背、头像和界面图片，并输出预览图 `Builds/Suits.png`。Unity 可直接使用仓库里的 PNG。
-- 选中 MainGame 场景的 [CardTable](Assets/Scripts/Table/CardTable.cs) 组件，可调整悬停放大、倾斜、选中抬升、跟手时间、拖动阈值和发牌速度。卡牌模型使用 [PlayingCard](Assets/Prefabs/Cards/PlayingCard.prefab) 预制体，编辑网格生成代码后可执行 **CatCard → Rebuild Card Mesh**。
+- 选中 MainGame 场景的 [CardTable](Assets/Scripts/Table/CardTable.cs) 组件，可调整牌宽、间距、扇形角度、发牌间隔、悬停放大、倾斜、选中抬升、跟手时间和拖动阈值。卡牌模型使用 [PlayingCard](Assets/Prefabs/Cards/PlayingCard.prefab) 预制体，编辑网格生成代码后可执行 **CatCard → Rebuild Card Mesh**。
 - [RummyRound](Assets/Scripts/Game/RummyRound.cs) 管理关卡、发牌和次数。[RummyRules](Assets/Scripts/Game/RummyRules.cs) 枚举合法组合，优先给出所选牌的最高分排法。
 
 ## 检查与构建
 
-在 Unity 菜单执行 **CatCard → Validate Scenes, UI and Scoring**，检查构建场景、界面预制体、字体、资源地址和计分用例。Build Settings 中保持 MainMenu 在首位，MainGame 在第二位。项目使用 Addressables 1.22.3 和 TextMesh Pro 3.0.7，构建 Player 时同时构建本地 Addressables 内容。分发 Windows 版时请保留整个构建目录。
+在 Unity 菜单执行 **CatCard → Validate Scenes, UI and Scoring**，检查构建场景、桌面模型、材质、界面预制体、字体、资源地址和计分用例。Build Settings 中保持 MainMenu 在首位，MainGame 在第二位。项目使用 Addressables 1.22.3 和 TextMesh Pro 3.0.7，构建 Player 时同时构建本地 Addressables 内容。分发 Windows 版时请保留整个构建目录。
 
-中文字体 CatCardSans 是 [Noto Sans SC](https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/METADATA.pb) 的重命名子集，随包附带 [SIL 开放字体许可证](Assets/StreamingAssets/Notices/NotoSansSC-OFL.txt)。
+标题和分数使用为本项目绘制的 [CatCard Ink](Assets/Art/Fonts/CatCardInk.ttf)，仅含标题用字、数字和少量符号。中文正文字体 CatCardSans 是 [Noto Sans SC](https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/METADATA.pb) 的重命名子集，随包附带 [SIL 开放字体许可证](Assets/StreamingAssets/Notices/NotoSansSC-OFL.txt)。

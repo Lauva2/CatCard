@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Felt
-  m_Shader: {fileID: 4800000, guid: e4582692226c1ef4ca9fbfa733e42e27, type: 3}
+  m_Name: Enamel
+  m_Shader: {fileID: 4800000, guid: 28a063a122ebf024ea5cb1d23e6a09f8, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -19,12 +19,15 @@ Material:
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
-  m_LockedProperties: 
+  m_LockedProperties:
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats: []
-    m_Colors:
-    - _Felt: {r: 0.14999998, g: 0.38999996, b: 0.31999996, a: 1}
+    m_Floats:
+    - _Gloss: 0.72
+    - _Glow: 0
+    - _Metal: 0
+    - _Softness: 0
+    m_Colors: []
   m_BuildTextureStacks: []

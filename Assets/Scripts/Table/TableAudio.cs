@@ -8,7 +8,7 @@ namespace CatCard
     {
         private AudioSource source;
         private AudioClip paper, bell;
-        private float hoverTime;
+        private float hoverTime, landingTime;
         private int alternation;
         public bool Muted => source.mute;
 
@@ -58,6 +58,12 @@ namespace CatCard
             Play(paper, 1.5f + (alternation++ % 3)*.07f, .24f);
         }
         public void Grab() => Play(paper, 1.18f, .68f);
+        public void Land()
+        {
+            if (Time.unscaledTime - landingTime < .055f) return;
+            landingTime = Time.unscaledTime;
+            Play(paper, 1.25f + (alternation++ % 4)*.06f, .23f);
+        }
         public void Release() => Play(paper, .89f, .62f);
         public void Invalid() => Play(paper, .55f, .86f);
         public void Score(int multiplier) => Play(bell, .76f + .13f * multiplier, .5f);

@@ -55,7 +55,7 @@ namespace CatCard
         }
 
         // Exact cover of all old cards, with each hand card optional. Evaluated only after
-        // dealing, playing or swapping. Cursor movement and previews are dictionary lookups.
+        // dealing, playing or swapping. Selection only checks whether a legal move exists.
         public static Dictionary<int, ScoredPlay> Solve(int[][] table, List<int> hand, Partners cats)
         {
             return new Solver(table, hand, cats).Moves;

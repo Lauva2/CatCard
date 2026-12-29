@@ -7,6 +7,7 @@ Shader "CatCard/Contact"
         Pass
         {
             ZWrite Off
+            ColorMask RGB
             Blend SrcAlpha OneMinusSrcAlpha
             Cull Off
             CGPROGRAM

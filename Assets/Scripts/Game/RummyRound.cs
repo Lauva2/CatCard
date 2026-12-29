@@ -31,8 +31,9 @@ namespace CatCard
         public int[][] Table { get; private set; }
         public List<int> Hand { get; } = new List<int>(HandSize);
         public List<int> Pile { get; } = new List<int>(RummyRules.DeckSize);
-        public Dictionary<int, ScoredPlay> Moves { get; private set; }
-        public ScoredPlay Preview => Moves.TryGetValue(Selected, out var move) ? move : null;
+        private Dictionary<int, ScoredPlay> Moves { get; set; }
+        public bool HasMoves => Moves.Count > 0;
+        public bool CanPlay => Status == RoundStatus.Playing && Moves.ContainsKey(Selected);
         public ScoredPlay LastPlay { get; private set; }
         public RoundStatus Status { get; private set; }
         public bool CanSwap => Status == RoundStatus.Playing && Swaps > 0 && SelectedCount > 0 &&
@@ -125,7 +126,7 @@ namespace CatCard
 
         public void Clear() => Selected = 0;
 
-        public ScoredPlay Suggest()
+        public void SelectHint()
         {
             ScoredPlay best = null;
             foreach (var pair in Moves)
@@ -135,15 +136,12 @@ namespace CatCard
                     RummyRules.Count(pair.Key) == RummyRules.Count(best.Mask) && pair.Value.Total > best.Total)
                     best = pair.Value;
             }
-            return best;
+            Selected = best?.Mask ?? 0;
         }
-
-        public void SelectHint() => Selected = Suggest()?.Mask ?? 0;
 
         public bool Play()
         {
-            var move = Preview;
-            if (Status != RoundStatus.Playing || move == null) return false;
+            if (Status != RoundStatus.Playing || !Moves.TryGetValue(Selected, out var move)) return false;
             Hands--;
             Score += move.Total;
             LastPlay = move;

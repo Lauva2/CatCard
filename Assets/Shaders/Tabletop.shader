@@ -1,0 +1,105 @@
+Shader "CatCard/Tabletop"
+{
+    Properties
+    {
+        _TableMap ("Base colour", 2D) = "white" {}
+        _Relief ("Fibre relief", Range(0,6)) = 1.3
+        _Reflection ("Sheen", Range(0,.1)) = .02
+        _Detail ("Fine texture", Range(0,1)) = .35
+        _Tint ("Surface tint", Color) = (1,1,1,1)
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" }
+        Pass
+        {
+            Tags { "LightMode"="ForwardBase" }
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
+            #include "WindowLight.cginc"
+            sampler2D _TableMap;
+            float4 _TableMap_TexelSize, _Tint;
+            float _Relief, _Reflection, _Detail;
+            float4 _CatContact[8];
+
+            // Distance to the nearest point of a projected line segment. Points
+            // use a zero-length segment. Blend at joints without double shadows.
+            float contactShade(float2 positionXZ)
+            {
+                float occlusion = 0;
+                [unroll] for (int i=0; i<8; i+=2)
+                {
+                    float4 lineData = _CatContact[i];
+                    float4 shape = _CatContact[i+1];
+                    float2 d = positionXZ - lineData.xy;
+                    d -= lineData.zw * saturate(dot(d, shape.xy));
+                    float falloff = 1-smoothstep(0, 1, dot(d,d)*shape.z);
+                    occlusion = max(occlusion, shape.w * falloff);
+                }
+                return occlusion;
+            }
+
+            struct vertex { float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 color:COLOR; };
+            struct v2f
+            {
+                float4 pos:SV_POSITION;
+                float2 uv:TEXCOORD0;
+                float3 world:TEXCOORD1;
+                float3 normal:TEXCOORD2;
+                float3 tint:COLOR;
+                SHADOW_COORDS(3)
+            };
+            v2f vert(vertex v)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.world = mul(unity_ObjectToWorld,v.vertex).xyz;
+                o.normal = UnityObjectToWorldNormal(v.normal);
+                o.uv = v.uv;
+                o.tint = GammaToLinearSpace(v.color.rgb);
+                TRANSFER_SHADOW(o)
+                return o;
+            }
+            float4 frag(v2f i):SV_Target
+            {
+                UNITY_LIGHT_ATTENUATION(visible, i, i.world);
+                // Real model UVs, including the bevels. Keep the weave at the same
+                // physical scale even when extra table width is visible.
+                float width = _CatLamp.x > .001 ? _CatLamp.x : 1;
+                float2 uv = float2((i.uv.x-.5)*width+.5, i.uv.y);
+                float2 p = float2(i.world.x/width, i.world.z);
+                float edge = smoothstep(4.4,8.5,length(p*float2(1,1.08)));
+                float2 stepUV = _TableMap_TexelSize.xy;
+                float3 base = tex2D(_TableMap,uv).rgb;
+                float3 soft = tex2Dbias(_TableMap,float4(uv,0,2.2)).rgb;
+                float3 dx = tex2D(_TableMap,uv+float2(stepUV.x,0)).rgb-base;
+                float3 dz = tex2D(_TableMap,uv+float2(0,stepUV.y)).rgb-base;
+                float3 lum = float3(.26,.61,.13);
+                float detail = lerp(_Detail,.92,edge);
+                float3 slope = float3(dot(dx,lum),0,dot(dz,lum));
+                float3 n = normalize(i.normal - slope * (_Relief*detail*saturate(i.normal.y)));
+                float3 reflection = normalize(_WorldSpaceLightPos0.xyz+normalize(UnityWorldSpaceViewDir(i.world)));
+                float highlight = pow(saturate(dot(n,reflection)),32) * _Reflection * visible;
+                float3 paper = lerp(soft,base,detail) * _Tint.rgb * i.tint;
+                float3 color = paper * roomLight(i.world,n,visible) + highlight * _LightColor0.rgb;
+                float sunset = saturate(-_CatWindow.y);
+                // The dark walnut desk catches the last of the afternoon sun.
+                color += sunset * windowBeam(i.world) * visible * (paper*float3(3.24,2.6,2.4)+float3(.30,.126,.042));
+
+                // Colour grading around the edge keeps the type on quiet values.
+                float header = smoothstep(1.4,3.95,p.y) * (1-smoothstep(5.2,7.8,p.x));
+                float cards = 1-smoothstep(.84,2.48,length(p-float2(7.2,1.75)));
+                float sound = smoothstep(2.95,4.64,p.y)*smoothstep(6.45,7.86,p.x);
+                float shade = lerp(max(header,cards*.65),sound,sunset);
+                color *= (1-.10*edge-.13*shade)/(1+dot(color,lum)*(.81+5.7*shade));
+                color *= 1-contactShade(i.world.xz)*smoothstep(-.5,0,i.world.y);
+                return float4(color,1);
+            }
+            ENDCG
+        }
+        UsePass "Legacy Shaders/VertexLit/SHADOWCASTER"
+    }
+}

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace CatCard
 {
-    // XY is measured on a centred 1600x900 design surface. Z is real height above the felt.
+    // XY is measured on a centred 1600x900 design surface. Z is height above the table.
     internal struct CardPose
     {
         public Vector3 Location;
@@ -27,10 +27,11 @@ namespace CatCard
         private MaterialPropertyBlock paperProps, shadowProps;
         private Vector3 velocity, turnVelocity;
         private float widthVelocity, shine, shake, tap, tapAge;
-        private int id;
-        private bool ghost;
+        private int id = -1;
         private CardPose current, departure;
-        private float flight, duration, arc;
+        private float flight, duration, arc, sweep;
+        private bool waitInStack;
+        internal bool CastShadow = true;
         internal CardPose Target;
         internal bool Chosen;
         internal Vector2 Pointer;
@@ -45,33 +46,37 @@ namespace CatCard
             shadowProps = new MaterialPropertyBlock();
         }
 
-        internal void Display(int card, bool preview = false)
+        internal void Display(int card)
         {
-            if (!Active || id != card || ghost != preview)
+            if (id != card)
             {
                 id = card;
-                ghost = preview;
-                name = preview ? "Preview " + RummyRules.Name(id) : "Card " + RummyRules.Name(id);
-                shadow.enabled = !preview;
-                gameObject.SetActive(true);
+                name = "Card " + RummyRules.Name(id);
             }
+            if (!Active) gameObject.SetActive(true);
         }
 
         internal void Snap(CardPose pose)
         {
             Target = current = pose;
             flight = duration = widthVelocity = shine = shake = tap = 0;
+            waitInStack = false;
+            body.enabled = true;
+            shadow.enabled = CastShadow;
             velocity = turnVelocity = Vector3.zero;
             Pointer = default;
         }
 
-        internal void Fly(CardPose to, float delay, float seconds, float lift)
+        internal void Fly(CardPose to, float delay, float seconds, float lift, bool fromDeck = false)
         {
             Target = to;
             departure = current;
             flight = -delay;
             duration = seconds;
             arc = lift;
+            waitInStack = fromDeck && delay > 0;
+            sweep = Mathf.Clamp((departure.Location.x - to.Location.x) * .055f, -36f, 36f);
+            tap = shake = 0;
             velocity = turnVelocity = Vector3.zero;
             widthVelocity = 0;
         }
@@ -84,21 +89,44 @@ namespace CatCard
             tapAge = 0;
         }
 
-        internal void Step(Camera cam, float pixelScale, float dt, float highlight)
+        // Returns true once, when this card makes contact at the end of a flight.
+        internal bool Step(Camera cam, float pixelScale, float dt, float highlight)
         {
+            bool landed = false;
             if (duration > 0)
             {
                 flight += dt;
+                if (waitInStack && flight < 0)
+                {
+                    body.enabled = shadow.enabled = false;
+                    return false;
+                }
+                if (waitInStack)
+                {
+                    body.enabled = true;
+                    shadow.enabled = CastShadow;
+                    waitInStack = false;
+                }
                 float t = Mathf.Clamp01(flight / duration);
-                float eased = t * t * (3 - 2 * t);
+                // Start briskly, then decelerate along the arc. Finish the flip above
+                // the surface so the card lands face-up without cutting through it.
+                float eased = 1 - (1 - t) * (1 - t) * (1 + .68f * t);
                 current.Location = Vector3.Lerp(departure.Location, Target.Location, eased);
                 float h = 4 * t * (1 - t);
-                current.Location.z += arc * h;
-                current.Location.y += 28 * arc * h;
+                float flip = Mathf.SmoothStep(0, 1, (t - .055f) / .695f);
+                current.Location.z += arc * h * (1.18f - .36f * t);
+                current.Location.y += (24 * arc + Mathf.Abs(sweep)) * h;
+                current.Location.x -= sweep * h * .5f;
                 current.Width = Mathf.Lerp(departure.Width, Target.Width, eased);
                 current.Angles = Vector3.Lerp(departure.Angles, Target.Angles, eased);
-                current.Angles.z += h * 7 * Mathf.Sign(departure.Location.x - Target.Location.x);
-                if (t >= 1) duration = 0;
+                current.Angles.y = Mathf.Lerp(departure.Angles.y, Target.Angles.y, flip);
+                current.Angles.x += 7 * arc * h;
+                current.Angles.z += h * sweep * .26f;
+                if (t >= 1)
+                {
+                    duration = 0;
+                    landed = true;
+                }
             }
             else
             {
@@ -112,8 +140,8 @@ namespace CatCard
             Vector3 v = current.Location;
             v.x += Mathf.Sin(shake * 16) * 7 * shake;
             tapAge += dt;
-            float pop = tapAge > .34f ? 0 : tap * Mathf.Sin(tapAge * 33) * Mathf.Exp(-tapAge * 13);
-            v.y += pop * 12;
+            float pop = tapAge > .34f ? 0 : tap * Mathf.Sin(tapAge * 26) * Mathf.Exp(-tapAge * 11);
+            v.y += pop * 9;
             var ray = cam.ScreenPointToRay(new Vector3(Screen.width * .5f + v.x * pixelScale,
                 Screen.height * .5f + v.y * pixelScale, 0));
             Vector3 world = ray.GetPoint((v.z - ray.origin.y) / ray.direction.y);
@@ -125,10 +153,10 @@ namespace CatCard
             body.transform.localRotation = Quaternion.Euler(90, 0, 0) *
                 Quaternion.Euler(-a.x, a.y, a.z);
             body.transform.localScale = Vector3.one * (width * (1 + .06f * pop));
-            paperProps.SetVector(Cell, new Vector4(id % 6, 5 - id / 6, Chosen ? 1 : 0, ghost ? 1 : 0));
+            paperProps.SetVector(Cell, new Vector4(id % 6, 5 - id / 6, Chosen ? 1 : 0, 0));
             paperProps.SetVector(Glint, new Vector4(Pointer.x, shine, 0, 0));
             body.SetPropertyBlock(paperProps);
-            if (ghost || !shadow.enabled) return;
+            if (!CastShadow) return landed;
             float elevation = Mathf.Max(v.z, .01f);
             shadow.transform.localPosition = new Vector3(.2f * elevation, .004f - v.z, -.28f * elevation);
             shadow.transform.localRotation = Quaternion.Euler(90, 0, a.z);
@@ -136,6 +164,7 @@ namespace CatCard
                 2.07f, 1) * width;
             shadowProps.SetFloat(Lift, Mathf.Clamp01(elevation / 1.15f));
             shadow.SetPropertyBlock(shadowProps);
+            return landed;
         }
 
         public bool Hit(Ray ray, out Vector2 uv, float extra = 0)
