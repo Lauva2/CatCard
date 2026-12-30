@@ -1,18 +1,33 @@
 using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace CatCard.UI
 {
     public sealed class HandUI : UIBase
     {
-        public Button submit, swap;
+        public Button submit, swap, byRank, bySuit;
+        public Graphic rankMark, suitMark;
         public TMP_Text submitText, hands, swaps;
+        public RectTransform tip;
+        public TMP_Text cardName, points;
+        private int card = -1;
         private bool wasBusy;
+        private HandSort sorting;
 
         protected override void OnCreate()
         {
             submit.onClick.AddListener(Game.Submit);
             swap.onClick.AddListener(Game.Exchange);
+            byRank.onClick.AddListener(() => Sort(HandSort.Rank));
+            bySuit.onClick.AddListener(() => Sort(HandSort.Suit));
+        }
+
+        private void Sort(HandSort mode)
+        {
+            if (!Game.Ready) return;
+            Game.Table.SortHand(mode);
+            Buttons();
         }
 
         public void Refresh()
@@ -27,7 +42,21 @@ namespace CatCard.UI
 
         private void Update()
         {
-            if (Game && Game.Table && Game.Round != null && Game.Table.Busy != wasBusy) Buttons();
+            if (Game && Game.Table && Game.Round != null &&
+                (Game.Table.Busy != wasBusy || Game.Table.Sorting != sorting)) Buttons();
+        }
+
+        private void LateUpdate()
+        {
+            if (!Game || !Game.Table) return;
+            int id = Game.Table.HoveredHand(out var anchor);
+            if (id >= 0) tip.anchoredPosition = anchor;
+            if (id == card) return;
+            card = id;
+            tip.gameObject.SetActive(id >= 0);
+            if (id < 0) return;
+            cardName.text = RummyRules.Name(id);
+            points.text = RummyRules.PipValue(id) + " 分";
         }
 
         private void Buttons()
@@ -36,6 +65,10 @@ namespace CatCard.UI
             wasBusy = Game.Table.Busy;
             submit.interactable = !wasBusy && (r.CanPlay || r.CanRedraw);
             swap.interactable = !wasBusy && r.CanSwap;
+            sorting = Game.Table.Sorting;
+            byRank.interactable = bySuit.interactable = !wasBusy && r.Hand.Count > 1 && r.Status == RoundStatus.Playing;
+            rankMark.enabled = sorting == HandSort.Rank;
+            suitMark.enabled = sorting == HandSort.Suit;
         }
     }
 }

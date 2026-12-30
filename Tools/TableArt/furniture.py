@@ -1,8 +1,9 @@
 """Fabrication details for the four play surfaces."""
-from math import sin, pi
+from math import cos, sin, pi
 from random import Random
 from model import child, Form, outline
 from companions import plant, mouse, yarn, tail, collar, notebook
+from details import coffee, flecks, teaser, notions, stars
 
 def support(body):
     base = Form('Desk')
@@ -24,7 +25,10 @@ def desk(body, props):
     support(body)
     boards(body, 'Desk', [2.16,2.68,2.39,1.99], -4.11, 0x422220)
     collar(child('Collar stand',props,(-7.26,4.72,.08),-10))
-    notebook(child('Book stand',props,(7.13,-4.24,.03),33))
+    notebook(child('Book stand',props,(7.03,-4.19,.03),33))
+    coffee(child('Cafe anchor',props,(-5.91,-2.81,.008),-8))
+    flecks(child('Window air',props,(4.8,3.18,.025)),721,
+           [(0,0,1.69,.72,17),(1.6,-1,.35,.93,6)],0xffe1a2)
 
 def scratcher(body, props):
     support(body)
@@ -47,7 +51,10 @@ def scratcher(body, props):
     seam = Form()
     seam.cord([(x,y+.53,.002) for x,y in outline(w-.41,d-.41,r-.20)],.017,0x804528,close=True)
     seam.object('Core seam',body)
-    plant(child('Plant anchor',props,(7.91,4.92,.82),0))
+    plant(child('Plant anchor',props,(7.98,4.67,.82),0))
+    teaser(child('Teaser anchor',props,(6.87,-2.09,.015)))
+    flecks(child('Afternoon air',props,(-5.43,2.22,.04)),22,
+           [(0,0,1.34,1.21,21),(.65,-1.07,.61,.44,6)],0xffe5ac)
 
 def blanket(body, props):
     support(body)
@@ -56,15 +63,27 @@ def blanket(body, props):
     cloth.slab((0,.53,0),w,d,.36,r,.166)
     cloth.object('Double knit',body,surface=(w,d,.53))
     hem=Form('Fleece')
-    hem.cord([(x,y+.53,.004) for x,y in outline(w-.28,d-.28,r-.14,14)],.066,0x27595c,n=10,close=True)
+    hem.cord([(x,y+.53,.004) for x,y in outline(w-.28,d-.28,r-.14,14)],.066,0x245055,n=10,close=True)
+    for inset, radius, tone in [(.50,.037,0x3b7872),(.64,.021,0x215154),(.76,.012,0x87a894)]:
+        hem.cord([(x,y+.53,.007) for x,y in outline(w-inset,d-inset,r-inset*.37,14)],
+                 radius,tone,n=8,close=True)
     for side in (-1,1):
         for i in range(109):
             x=(i-54)*.142
             hem.cord([(x+.025*sin(pi*t/6),.53+side*(d/2-.245+.21*t/6),.01+.067*sin(pi*t/6))
-                      for t in range(7)],.013,0x569392,n=5)
+                      for t in range(7)],.017,0x82b0a2,n=5)
+        # A contrasting stretch of blanket stitch follows the straight edges.
+        for i in range(61):
+            x=(i-30)*.251
+            y=.53+side*(d/2-.456)
+            hem.cord([(x+t*.066,y+.009*sin(t*2),.009+.012*cos(t)) for t in (-1,0,1)],
+                     .014,0xd7a96c,n=5)
     hem.object('Blanket stitch',body)
-    yarn(child('Yarn anchor',props,(-6.61,-3.46,0)))
-    mouse(child('Mouse anchor',props,(7.45,4.17,0),131))
+    yarn(child('Yarn anchor',props,(-6.23,-2.97,0)))
+    mouse(child('Mouse anchor',props,(7.43,4.01,0),131))
+    notions(child('Needles anchor',props,(5.75,-2.52,.02)))
+    flecks(child('Wool fibres',props,(-5.96,2.18,.02)),827,
+           [(0,0,1.09,1.28,21)],0xffedbc)
 
 def sill(body, props):
     ledge=Form('MoonlitSill')
@@ -116,3 +135,7 @@ def sill(body, props):
     town.object('Distant eaves',body)
     tail(child('Tabby anchor',props,(7.94,-3.21,0),107))
     collar(child('Night collar',props,(-7.25,-3.36,.08),47))
+    for side in (-1,1):
+        stars(child('Festoon anchor',props,(side*4.80,4.80,0)),side)
+    flecks(child('Moonbeam',props,(-5.15,1.35,0)),285,
+           [(0,0,1.57,1.64,19)],0xb5dcff)

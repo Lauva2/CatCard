@@ -3,14 +3,15 @@ using System.Collections.Generic;
 
 namespace CatCard
 {
-    [Flags]
-    public enum Partners { None = 0, Orange = 1, Ragdoll = 2, Calico = 4, Black = 8 }
-
     public sealed class ScoredPlay
     {
         public int Mask, Points, BaseScore, Multiplier, Changed;
-        public bool Run, Set, Moved;
-        public Partners Bonuses;
+        // Largest contribution of NEW cards to each kind of meld this turn.
+        public int RunCards, SetCards, Formed;
+        public int MovedCard = -1;
+        public bool Moved => MovedCard >= 0;
+        public bool Run => RunCards > 0;
+        public bool Set => SetCards > 0;
         public int[][] Groups;
         public int Total => BaseScore * Multiplier;
         public bool Dual => Run && Set;
@@ -19,6 +20,7 @@ namespace CatCard
     // Cards are unique integers 0..51. The selection mask indexes hand slots, not card IDs.
     public static class RummyRules
     {
+        public const int TypeBonus = 10;
         public const int SuitCount = 4;
         public const int RanksPerSuit = 13;
         public const int DeckSize = SuitCount * RanksPerSuit;
@@ -62,18 +64,18 @@ namespace CatCard
 
         // Exact cover of all old cards, with each hand card optional. Evaluated only after
         // dealing, playing or swapping. Selection only checks whether a legal move exists.
-        public static Dictionary<int, ScoredPlay> Solve(int[][] table, List<int> hand, Partners cats)
+        public static Dictionary<int, ScoredPlay> Solve(int[][] table, List<int> hand)
         {
-            return new Solver(table, hand, cats).Moves;
+            return new Solver(table, hand).Moves;
         }
 
         private sealed class Solver
         {
-            private const int Run = 1, Set = 2, Move = 4;
+            private const int Run = 1, Set = 2;
             private struct Candidate
             {
                 public int[] Group;
-                public int Mask, Points, Changed, Flags;
+                public int Mask, Points, Changed, MovedCard;
             }
 
             public readonly Dictionary<int, ScoredPlay> Moves = new Dictionary<int, ScoredPlay>();
@@ -81,12 +83,10 @@ namespace CatCard
             private readonly List<int> order = new List<int>(DeckSize);
             private readonly int[] slots = new int[DeckSize];
             private readonly bool[] used = new bool[DeckSize];
-            private readonly List<int[]> path = new List<int[]>(12);
-            private readonly Partners cats;
+            private readonly List<Candidate> path = new List<Candidate>(12);
 
-            public Solver(int[][] table, List<int> hand, Partners partners)
+            public Solver(int[][] table, List<int> hand)
             {
-                cats = partners;
                 var old = new int[DeckSize];
                 foreach (var group in table)
                 foreach (int id in group)
@@ -98,7 +98,7 @@ namespace CatCard
                 for (int i = 0; i < DeckSize; i++) byCard[i] = new List<Candidate>();
                 foreach (var group in Catalog)
                 {
-                    var choice = new Candidate { Group = group };
+                    var choice = new Candidate { Group = group, MovedCard = -1 };
                     int type = IsRun(group) ? Run : Set;
                     bool possible = true;
                     foreach (int id in group)
@@ -109,10 +109,13 @@ namespace CatCard
                             choice.Points += PipValue(id);
                         }
                         else if (old[id] == 0) { possible = false; break; }
-                        else if (old[id] != type) choice.Changed++;
+                        else if (old[id] != type)
+                        {
+                            if (choice.Changed == 0) choice.MovedCard = id;
+                            choice.Changed++;
+                        }
                     }
                     if (!possible) continue;
-                    if (choice.Mask != 0) choice.Flags = type | (choice.Changed > 0 ? Move : 0);
                     foreach (int id in group) byCard[id].Add(choice);
                 }
                 // Resolve more constrained cards first. Preserve their original order for ties.
@@ -127,15 +130,15 @@ namespace CatCard
                     order[j] = id;
                 }
                 order.AddRange(hand);
-                Search(0, 0, 0, 0, 0);
+                Search(0, 0);
             }
 
-            private void Search(int start, int mask, int points, int flags, int changed)
+            private void Search(int start, int mask)
             {
                 while (start < order.Count && used[order[start]]) start++;
                 if (start == order.Count)
                 {
-                    if (mask != 0) Consider(mask, points, flags, changed);
+                    if (mask != 0) Consider(mask);
                     return;
                 }
                 int id = order[start];
@@ -145,42 +148,57 @@ namespace CatCard
                     foreach (int c in choice.Group) if (used[c]) { free = false; break; }
                     if (!free) continue;
                     foreach (int c in choice.Group) used[c] = true;
-                    path.Add(choice.Group);
-                    Search(start + 1, mask | choice.Mask, points + choice.Points,
-                        flags | choice.Flags, changed + choice.Changed);
+                    path.Add(choice);
+                    Search(start + 1, mask | choice.Mask);
                     path.RemoveAt(path.Count - 1);
                     foreach (int c in choice.Group) used[c] = false;
                 }
                 if (slots[id] == 0) return;
                 used[id] = true;
-                Search(start + 1, mask, points, flags, changed);
+                Search(start + 1, mask);
                 used[id] = false;
             }
 
-            private void Consider(int mask, int points, int flags, int changed)
+            private void Consider(int mask)
             {
-                bool run = (flags & Run) != 0, set = (flags & Set) != 0, moved = (flags & Move) != 0;
-                int n = Count(mask);
-                int baseScore = points + (run ? 10 : 0) + (set ? 10 : 0);
-                var bonuses = cats & (n >= 3 ? Partners.Orange : Partners.Ragdoll);
-                if (run) bonuses |= cats & Partners.Calico;
-                if (set) bonuses |= cats & Partners.Black;
-                if ((bonuses & Partners.Orange) != 0) baseScore += 10;
-                int mult = 1 + (run && set ? 1 : 0) + (moved ? 1 : 0);
-                if ((bonuses & Partners.Ragdoll) != 0) mult += 2;
-                if ((bonuses & Partners.Calico) != 0) mult++;
-                if ((bonuses & Partners.Black) != 0) mult++;
+                int points = 0, changed = 0, runCards = 0, setCards = 0, formed = 0;
+                int mult = 1;
+                int movedCard = -1;
+                foreach (var meld in path)
+                {
+                    changed += meld.Changed;
+                    if (meld.Mask == 0) continue;
+                    points += meld.Points;
+                    if (movedCard < 0) movedCard = meld.MovedCard;
+                    int fresh = Count(meld.Mask);
+                    bool run = IsRun(meld.Group);
+                    if (run) runCards = Math.Max(runCards, fresh);
+                    else setCards = Math.Max(setCards, fresh);
+
+                    // One or two additions only extend the board. Building a
+                    // three-card meld earns +1, then +1 for each extra card.
+                    // Four of a kind uses every suit, earning one extra step.
+                    if (fresh < 3) continue;
+                    formed++;
+                    mult += fresh - 2;
+                    if (!run && fresh == SuitCount) mult++;
+                }
+                int baseScore = points + (runCards > 0 ? TypeBonus : 0) + (setCards > 0 ? TypeBonus : 0);
+                if (formed >= 2) mult++;
+                if (runCards > 0 && setCards > 0) mult++;
+                if (movedCard >= 0) mult++;
                 int total = mult * baseScore;
                 if (Moves.TryGetValue(mask, out var prev) &&
                     (prev.Total > total || prev.Total == total &&
                         (prev.Changed < changed || prev.Changed == changed && prev.Groups.Length <= path.Count)))
                     return;
-                var groups = path.ToArray();
+                var groups = new int[path.Count][];
+                for (int i = 0; i < path.Count; i++) groups[i] = path[i].Group;
                 Array.Sort(groups, (a, b) => a[0].CompareTo(b[0]));
                 Moves[mask] = new ScoredPlay
                 {
                     Mask = mask, Groups = groups, Points = points, BaseScore = baseScore, Multiplier = mult,
-                    Run = run, Set = set, Moved = moved, Changed = changed, Bonuses = bonuses
+                    RunCards = runCards, SetCards = setCards, Formed = formed, MovedCard = movedCard, Changed = changed
                 };
             }
         }

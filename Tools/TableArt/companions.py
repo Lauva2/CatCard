@@ -94,8 +94,9 @@ def yarn(parent):
             ball.cord([turn(tau*i/56) for i in range(56)],.032,shades[(k*2+j)%7],n=7,close=True)
     ball.object('Wrapped coral wool',roll)
     loose=Form('Fleece')
-    thread=[(.03+.037*i,.024+.204*sin(i*.077)+.144*sin(i*.141+.65),.042+.2*max(0,1-i/16)**2)
-            for i in range(67)]
+    # Tuck the loose end into a curl between the ball and the lower blanket stitch.
+    thread=[(.13+.98*sin(t*1.94),-.04-.17*sin(t*5.52)-.19*sin(t*pi),
+             .041+.19*max(0,1-2.8*t)**2) for t in (i/53 for i in range(54))]
     loose.cord(thread,.036,0xe67861,n=8)
     loose.object('Loose yarn',parent)
 

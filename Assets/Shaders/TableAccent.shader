@@ -6,6 +6,8 @@ Shader "CatCard/Table accent"
         _Gloss ("Gloss", Range(0,1)) = .2
         _Metal ("Metal", Range(0,1)) = 0
         _Glow ("Emission", Range(0,1)) = 0
+        [Toggle(_PRINTED)] _Printed ("Printed surface", Float) = 0
+        _Print ("Colour map", 2D) = "white" {}
     }
     SubShader
     {
@@ -17,8 +19,10 @@ Shader "CatCard/Table accent"
             #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
+            #pragma shader_feature_local _PRINTED
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #include "WindowLight.cginc"
+            sampler2D _Print;
             float _Softness, _Gloss, _Metal, _Glow;
             struct vertex { float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; };
             struct v2f
@@ -59,6 +63,9 @@ Shader "CatCard/Table accent"
                 fibre.x+=sin(i.uv.y*24)*.7;
                 float fine=grain(floor(fibre))-.5;
                 float3 skin=i.tint * (1+fine*(.046+.157*_Softness));
+                #if defined(_PRINTED)
+                    skin *= tex2D(_Print, i.uv).rgb;
+                #endif
                 float ao=.65+.35*smoothstep(.015,.27,i.world.y);
                 float3 light=roomLight(i.world,n,visible);
                 light=lerp(light,min(light,1.04),_Softness);
@@ -66,10 +73,27 @@ Shader "CatCard/Table accent"
                 float3 env=reflect(-v,n);
                 float metal=lerp(.14,1.17,smoothstep(-.24,.31,env.y))+
                     .37*exp2(-20*abs(env.x+.23));
+                // Glazed ceramic picks up a warm return from the wood below the rim.
+                float glaze = smoothstep(.42,.71,_Gloss) * (1-_Metal);
+                float reflection = pow(saturate(dot(env,float3(.77,.43,-.47))),16);
+                diffuse += glaze * (skin*float3(.22,.136,.07)*saturate(-n.y+.26)
+                    + float3(.35,.32,.28)*(reflection+.29*rim));
                 diffuse=lerp(diffuse,skin*metal,_Metal);
                 diffuse+=(_Gloss*_Gloss*shine*(.45+_Metal)*visible)*_LightColor0.rgb;
                 diffuse+=rim*(.052*_Softness+.12*_Metal)*(.42+skin);
-                diffuse+=_Glow*skin*(.9+.1*sin(3*i.world.x+_CatWindow.x*1.9));
+                #if defined(_PRINTED)
+                    diffuse += _Glow * skin;
+                #else
+                    // The folds and the rounded bulbs scatter light differently.
+                    // Preserve their local shading when the hanging lights brighten.
+                    float lamp = smoothstep(.17,.39,i.world.y);
+                    float fold = saturate(dot(n,float3(-.65,.61,.45)));
+                    float3 paper = skin * (.26 + .72*fold) + .07*rim;
+                    diffuse = lerp(diffuse, paper, lamp*saturate(_Glow*1.8));
+                    float blink = sin(3*i.world.x+_CatWindow.x*1.9);
+                    float power = lerp(.93, .96*_CatRoom.z, lamp);
+                    diffuse += _Glow*skin*(power+.1*blink*_CatRoom.y);
+                #endif
                 return float4(diffuse,1);
             }
             ENDCG

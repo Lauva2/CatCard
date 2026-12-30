@@ -9,6 +9,7 @@ namespace CatCard
         public Vector3 Angles;
         public Vector3 Bend;
         public float Width;
+        public float CoveredEdge; // How much of the right edge sits under the next card.
         public CardPose(float x, float y, float width, float elevation = .065f, float fan = 0,
             float lean = 0, float turn = 0)
         {
@@ -16,6 +17,7 @@ namespace CatCard
             Angles = new Vector3(lean, turn, fan);
             Bend = default;
             Width = width;
+            CoveredEdge = 0;
         }
     }
 
@@ -25,16 +27,28 @@ namespace CatCard
         public int CardId => cardId;
         [SerializeField] private MeshRenderer body;
         [SerializeField] private MeshRenderer shadow;
+        [SerializeField] private MeshRenderer gleam;
+        private int gleamEdge;
+        private static readonly int Face = Shader.PropertyToID("_Face");
         private static readonly int Selected = Shader.PropertyToID("_Selected");
+        private static readonly int ScoreShade = Shader.PropertyToID("_ScoreShade");
+        private static readonly int Foil = Shader.PropertyToID("_Foil");
+        private static readonly int Slope = Shader.PropertyToID("_Slope");
+        private static readonly int Tally = Shader.PropertyToID("_Tally");
         private static readonly int Glint = Shader.PropertyToID("_Glint");
         private static readonly int Lift = Shader.PropertyToID("_Lift");
         private static readonly int Bend = Shader.PropertyToID("_Bend");
         private MaterialPropertyBlock paperProps, shadowProps;
         private Vector3 velocity, turnVelocity;
-        private float widthVelocity, shine, shake, tap, tapAge;
+        private float widthVelocity, shine, shake;
         private CardPose current, departure;
         private float flight, duration, arc, sweep;
         private float landedAge = 1;
+        private const float SlideDuration = .224f;
+        private float slideAge = SlideDuration, press, pressSide, kick;
+        private ScoreMotion scoreMotion;
+        private float lastShade;
+        internal bool Sliding => slideAge < SlideDuration;
         private bool atRest, lastChosen;
         private int lastWidth, lastHeight;
         private CardPose restingPose;
@@ -58,7 +72,11 @@ namespace CatCard
         internal void Snap(CardPose pose)
         {
             Target = current = pose;
-            flight = duration = widthVelocity = shine = shake = tap = 0;
+            flight = duration = widthVelocity = shine = shake = press = kick = 0;
+            scoreMotion = default;
+            gleamEdge = 0;
+            gleam.enabled = false;
+            slideAge = SlideDuration;
             landedAge = 1;
             atRest = false;
             waitInStack = false;
@@ -75,44 +93,122 @@ namespace CatCard
             flight = -delay;
             duration = seconds;
             arc = lift;
-            waitInStack = fromDeck && delay > 0;
+            // A refill may be requested after Update. Hide the pooled mesh
+            // immediately so its old hand pose cannot flash for a frame.
+            waitInStack = fromDeck;
+            body.enabled = !waitInStack;
+            shadow.enabled = CastShadow && !waitInStack;
             sweep = Mathf.Clamp((departure.Location.x - to.Location.x) * .055f, -36f, 36f);
-            tap = shake = 0;
+            shake = press = kick = 0;
+            scoreMotion = default;
+            gleamEdge = 0;
+            gleam.enabled = false;
+            slideAge = SlideDuration;
             landedAge = 1;
             atRest = false;
             velocity = turnVelocity = Vector3.zero;
             widthVelocity = 0;
         }
 
+        // These copies only render the potential meld. The original cards stay
+        // in the fan for picking and for the actual flight on confirmation.
+        internal void Preview(CardView original, Material paper, CardPose pose)
+        {
+            cardId = original.cardId;
+            CastShadow = false;
+            body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            body.sharedMaterial = paper;
+            paperProps.SetTexture(Face, original.body.sharedMaterial.GetTexture(Face));
+            var from = pose;
+            from.Width *= .93f;
+            Snap(from);
+            Fly(pose, 0, .125f, .025f);
+        }
+
+        internal void StartSort(int index)
+        {
+            departure = current;
+            slideAge = -index * .013f;
+            velocity = turnVelocity = Vector3.zero;
+            atRest = false;
+        }
+
+        internal void StopSort() => slideAge = SlideDuration;
+
+        internal bool TapTable(float x)
+        {
+            if (press > .72f) return false;
+            press = 1;
+            pressSide = x < 0 ? -1 : 1;
+            atRest = false;
+            return true;
+        }
+
         internal void Nudge() => shake = 1;
         internal void MarkPlayed() => landedAge = 0;
-
-        internal void Tap(float sign)
+        internal void SelectKick() => kick = 1;
+        internal void CountPoints(ScoreMotion motion, int edge = 0)
         {
-            tap = sign;
-            tapAge = 0;
+            scoreMotion = motion;
+            gleamEdge = edge;
+            gleam.enabled = false;
+            // A beat can start after Update. Show the edge in that same frame.
+            paperProps.SetVector(Tally, scoreMotion.Ink);
+            paperProps.SetFloat(Foil, 0);
+            body.SetPropertyBlock(paperProps);
+            landedAge = 1;
+            atRest = false;
+        }
+
+        private void UpdateGleam()
+        {
+            // The two small glints sit in the printed face's local space on
+            // opposite edges, clear of both corner indices even while tilted.
+            float light = scoreMotion.Gleam(Time.unscaledTimeAsDouble, gleamEdge < 0);
+            gleam.enabled = light > .04f;
+            if (!gleam.enabled)
+            {
+                if (!scoreMotion.Active) gleamEdge = 0;
+                return;
+            }
+            var tr = gleam.transform;
+            tr.localPosition = new Vector3(.21f * gleamEdge, .715f * gleamEdge, -.044f);
+            tr.localRotation = Quaternion.Euler(0, 0, gleamEdge * (18 - 22 * light));
+            tr.localScale = Vector3.one * (light * (gleamEdge > 0 ? .36f : .285f));
         }
 
         // Returns true once, when this card makes contact at the end of a flight.
-        internal bool Step(Camera cam, float pixelScale, float dt, float highlight)
+        internal bool Step(Camera cam, float pixelScale, float dt, float highlight, float shade = 0)
         {
             // After settling, the shader still receives changing room light.
             // The stationary mesh and material properties need no CPU updates.
-            if (atRest && highlight == 0 && shake <= 0 && tap == 0 && landedAge >= .34f &&
+            if (atRest && shade == lastShade && kick <= 0 && highlight == 0 && shake <= 0 && landedAge >= .34f &&
                 Chosen == lastChosen && Target.Location == restingPose.Location && Target.Angles == restingPose.Angles &&
                 Target.Width == restingPose.Width && Target.Bend == restingPose.Bend &&
                 lastWidth == Screen.width && lastHeight == Screen.height && lastCamera == cam.cullingMatrix)
                 return false;
             atRest = false;
             bool landed = false;
-            if (duration > 0)
+            if (Sliding)
+            {
+                // A short stagger across the fan. Cards travelling left take
+                // the high path so crossing sheets never share a plane.
+                slideAge += dt;
+                float t = Mathf.Clamp01(slideAge / SlideDuration);
+                float ease = t * t * (3 - 2 * t);
+                float hop = 4 * t * (1 - t);
+                float travel = Mathf.Clamp((departure.Location.x - Target.Location.x) / 310, -1, 1);
+                current.Location = Vector3.Lerp(departure.Location, Target.Location, ease);
+                current.Location.y += hop * (Chosen ? 5 : 7 + 9 * Mathf.Abs(travel));
+                current.Location.z += hop * (.12f + .66f * Mathf.Max(0, travel));
+                current.Angles = Vector3.Lerp(departure.Angles, Target.Angles, ease);
+                current.Width = Mathf.Lerp(departure.Width, Target.Width, ease);
+                current.Bend = Vector3.Lerp(departure.Bend, Target.Bend, ease);
+            }
+            else if (duration > 0)
             {
                 flight += dt;
-                if (waitInStack && flight < 0)
-                {
-                    body.enabled = shadow.enabled = false;
-                    return false;
-                }
+                if (waitInStack && flight < 0) return false;
                 if (waitInStack)
                 {
                     body.enabled = true;
@@ -152,17 +248,12 @@ namespace CatCard
             }
             shake = Mathf.Max(0, shake - dt * 4.8f);
             shine = Mathf.Lerp(shine, highlight, 1 - Mathf.Exp(-dt * 23));
-            Vector3 v = current.Location;
-            v.x += Mathf.Sin(shake * 16) * 7 * shake;
-            tapAge += dt;
-            landedAge += dt;
-            if (tapAge > .34f) tap = 0;
-            float pop = tapAge > .34f ? 0 : tap * Mathf.Sin(tapAge * 26) * Mathf.Exp(-tapAge * 11);
-            v.y += pop * 9;
+            kick = Mathf.Max(0, kick - dt / .16f);
+            press = Mathf.Max(0, press - dt / .24f);
+            float dip = Mathf.Sin(Mathf.Sqrt(1 - press) * Mathf.PI) * press;
             float contact = Mathf.Clamp01(landedAge / .34f);
             float bounce = Mathf.Sin(Mathf.Min(1, contact * 2) * Mathf.PI);
-            v.z += bounce * .027f;
-            if (duration == 0 && landedAge >= .34f && highlight == 0 && tap == 0 && shake <= 0 &&
+            if (!Sliding && !scoreMotion.Active && kick <= 0 && press <= 0 && duration == 0 && landedAge >= .34f && highlight == 0 && shake <= 0 &&
                 shine < .001f && (current.Location - Target.Location).sqrMagnitude < .00001f &&
                 Mathf.Abs(current.Width - Target.Width) < .002f &&
                 (current.Angles - Target.Angles).sqrMagnitude < .00001f &&
@@ -171,28 +262,44 @@ namespace CatCard
                 atRest = true;
                 lastChosen = Chosen;
                 current = restingPose = Target;
-                v = current.Location;
                 velocity = turnVelocity = Vector3.zero;
                 widthVelocity = shine = 0;
                 lastWidth = Screen.width;
                 lastHeight = Screen.height;
                 lastCamera = cam.cullingMatrix;
             }
+            var pose = current;
+            var glint = new Vector4(Pointer.x, shine, 2 * contact - .35f, 1 - contact);
+            pose.CoveredEdge = Target.CoveredEdge;
+            Vector4 ink = scoreMotion.Active ? scoreMotion.Sample(Time.unscaledTimeAsDouble, ref pose, ref glint) : default;
+            Vector3 v = pose.Location;
+            v.x += Mathf.Sin(shake * 16) * 7 * shake;
+            v.y -= 4 * dip;
+            v.z += bounce * .027f;
             var ray = cam.ScreenPointToRay(new Vector3(Screen.width * .5f + v.x * pixelScale,
                 Screen.height * .5f + v.y * pixelScale, 0));
             Vector3 world = ray.GetPoint((v.z - ray.origin.y) / ray.direction.y);
             float depth = Vector3.Dot(cam.transform.forward, world - cam.transform.position);
-            float width = current.Width * pixelScale * depth * 2f /
+            float width = pose.Width * pixelScale * depth * 2f /
                           (cam.projectionMatrix.m11 * Screen.height);
             transform.position = world;
-            Vector3 a = current.Angles;
+            Vector3 a = pose.Angles;
+            a.z -= pressSide * dip * 2.8f;
+            a.z += kick * Mathf.Sin((1 - kick) * 2 * Mathf.PI) * 2.35f;
             body.transform.localRotation = Quaternion.Euler(90, 0, 0) *
                 Quaternion.Euler(-a.x, a.y, a.z);
-            body.transform.localScale = Vector3.one * (width * (1 + .06f * pop));
+            body.transform.localScale = Vector3.one * (width * (1 - .059f * dip));
             paperProps.SetFloat(Selected, Chosen ? 1 : 0);
-            paperProps.SetVector(Glint, new Vector4(Pointer.x, shine, 2 * contact - .35f, 1 - contact));
-            paperProps.SetVector(Bend, current.Bend + new Vector3(.03f * bounce, .09f * pop, 0));
+            lastShade = shade;
+            paperProps.SetFloat(ScoreShade, shade);
+            paperProps.SetVector(Tally, ink);
+            paperProps.SetFloat(Foil, scoreMotion.Gilded ? ink.w : 0);
+            paperProps.SetVector(Glint, glint);
+            // At first contact the centre stops while the edges are still moving.
+            float curl = bounce * (1 - contact);
+            paperProps.SetVector(Bend, pose.Bend + new Vector3(.061f, .043f, .018f) * curl);
             body.SetPropertyBlock(paperProps);
+            if (gleamEdge != 0) UpdateGleam();
             if (!CastShadow) return landed;
             float elevation = Mathf.Max(v.z, .01f);
             shadow.transform.localPosition = new Vector3(.2f * elevation, .004f - v.z, -.28f * elevation);
@@ -200,6 +307,8 @@ namespace CatCard
             shadow.transform.localScale = new Vector3(1.65f * Mathf.Max(.16f, Mathf.Abs(Mathf.Cos(a.y * Mathf.Deg2Rad))),
                 2.07f, 1) * width;
             shadowProps.SetFloat(Lift, elevation);
+            // Height gradient across the sheet in shadow-quad coordinates.
+            shadowProps.SetVector(Slope, new Vector4(body.transform.right.y * width, body.transform.up.y * width, 0, 0));
             shadow.SetPropertyBlock(shadowProps);
             return landed;
         }

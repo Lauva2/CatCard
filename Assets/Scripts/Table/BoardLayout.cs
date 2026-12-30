@@ -17,7 +17,7 @@ namespace CatCard
         public int Begin(int row) => rowStart[row];
         public int End(int row) => rowStart[row + 1];
         public float Left(int row) => (1 - rowWidths[row]) * width * .5f;
-        public float Height(int row) => 153 + ((Rows - 1) * .5f - row) * width * RowPitch;
+        public float Height(int row) => Rows == 1 ? 143 : 138 + ((Rows - 1) * .5f - row) * width * RowPitch;
 
         public void Fit(int[][] groups)
         {

@@ -277,6 +277,7 @@ MonoBehaviour:
   - {fileID: 6991788428844712751}
   - {fileID: 4826670695580956350}
   - {fileID: 3122781221506432562}
+  previewPaper: {fileID: 2100000, guid: 0638fb1ec8468a149a058979033ab0dc, type: 2}
 --- !u!1001 &215256709970067410
 PrefabInstance:
   m_ObjectHideFlags: 0

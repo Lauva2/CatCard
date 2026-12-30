@@ -2,7 +2,8 @@
   "name": "catcard-art",
   "private": true,
   "scripts": {
-    "draw": "node draw.cjs && node deck.cjs && node table.cjs && node kitten.cjs",
+    "draw": "node draw.cjs && node deck.cjs && node table.cjs && node kitten.cjs && node air.cjs",
+    "air": "node air.cjs",
     "deck": "node deck.cjs",
     "kitten": "node kitten.cjs"
   },

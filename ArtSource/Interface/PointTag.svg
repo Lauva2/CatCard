@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="92" viewBox="0 0 76 46">
+  <defs>
+    <linearGradient id="honey" x2="0" y2="1">
+      <stop stop-color="#fff0ad"/>
+      <stop offset="1" stop-color="#ffb846"/>
+    </linearGradient>
+    <path id="tag" d="M14 2 H62 Q73 2 73 13 V25 Q73 36 62 36 H45 L38 43 L31 36 H14 Q3 36 3 25 V13 Q3 2 14 2Z"/>
+  </defs>
+  <use href="#tag" y="2" fill="#281608" opacity=".42" stroke="#281608" stroke-width="2"/>
+  <use href="#tag" fill="url(#honey)" stroke="#64301a" stroke-linejoin="round" stroke-width="2.75"/>
+  <path d="M7 14 Q7 6 15 6 H61 Q69 6 69 14" fill="none" stroke="#fff4be" stroke-linecap="round" stroke-width="1.7"/>
+</svg>

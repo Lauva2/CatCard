@@ -5,6 +5,9 @@ Shader "CatCard/CardPaper"
         _Face ("Face", 2D) = "white" {}
         _Back ("Back", 2D) = "white" {}
         [PerRendererData] _Selected ("Selected", Float) = 0
+        [PerRendererData] _ScoreShade ("Score shading", Float) = 0
+        [PerRendererData] _Foil ("Gold reflectance", Float) = 0
+        [PerRendererData] _Tally ("Score accent", Vector) = (0,0,0,0)
         [PerRendererData] _Glint ("Pointer", Vector) = (0,0,0,0)
         [PerRendererData] _Bend ("Paper flex", Vector) = (0,0,0,0)
     }
@@ -33,8 +36,8 @@ Shader "CatCard/CardPaper"
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #include "WindowLight.cginc"
             sampler2D _Face, _Back;
-            float _Selected;
-            float4 _Glint;
+            float _Selected, _ScoreShade, _Foil;
+            float4 _Glint, _Tally;
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float2 region : TEXCOORD1; };
             struct v2f
             {
@@ -74,17 +77,37 @@ Shader "CatCard/CardPaper"
                     baseColor = i.uv.z > .5 ? tex2D(_Back,uv).rgb : tex2D(_Face,uv).rgb;
                     baseColor *= .86 + .16*saturate(ndl);
                     float2 edge = abs(uv-.5)*float2(1,1.416667) - float2(.42,.62833);
-                    float rim = 1 - smoothstep(.053,.060, length(max(edge,0)));
+                    float distanceToCorner = length(max(edge,0));
+                    float rim = 1 - smoothstep(.053,.060, distanceToCorner);
                     baseColor = lerp(baseColor, gold, _Selected * (1-rim));
                     float3 view = normalize(UnityWorldSpaceViewDir(i.world));
                     float spec = pow(saturate(dot(normalize(view+light),n)),35);
                     float band = saturate(1-abs(uv.x+uv.y*.38-.69-_Glint.x*.65)*3.5);
                     baseColor += (.022*spec + _Glint.y*(.10*band*band + .075*spec)) * float3(1,.90,.72);
                     baseColor += _Selected*.03*gold;
-                    // Only played cards catch this glint, after touching the table.
+                    // Slide the reflection over the bent paper.
                     float streak = saturate(1 - abs(uv.x + .29*uv.y - _Glint.z) * 3.3);
                     baseColor += _Glint.w * streak * streak * float3(.135,.088,.034);
+                    // Ink follows the actual bevel without covering the corner indices.
+                    float border = smoothstep(.039, .047, distanceToCorner);
+                    baseColor = lerp(baseColor, _Tally.rgb, border * _Tally.w);
+                    baseColor += _Tally.rgb * _Tally.w * (.055 + .22 * border);
+                    if (_Foil > 0)
+                    {
+                        // Catch the window in the gilded bevel, with two brief
+                        // pin highlights where the band crosses its long edges.
+                        float rimLight = smoothstep(.025,.045,distanceToCorner);
+                        float along = abs(uv.x + .29*uv.y - _Glint.z);
+                        float flash = saturate(1 - along * 8);
+                        float spark = saturate(1 - along * 27);
+                        float bevel = saturate(1 - abs(distanceToCorner - .052) * 42);
+                        baseColor = lerp(baseColor, float3(1,.45,.018), rimLight * _Foil);
+                        baseColor += _Foil * (flash * flash * rimLight * float3(1,.48,.09)
+                            + spark * spark * bevel * float3(1.5,1.22,.88));
+                    }
                 }
+                // Only the other cards in the layout recede during the count.
+                baseColor *= 1 - _ScoreShade * (1 - _Tally.w);
                 float beam = windowBeam(i.world);
                 baseColor *= (.825 + .155*visible + .12*visible*beam) * lerp(float3(1,1,1),_LightColor0.rgb,.22);
                 return float4(baseColor,1);

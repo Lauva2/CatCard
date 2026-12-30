@@ -11,18 +11,24 @@
 | 类型 | 文件 | 用途 |
 | --- | --- | --- |
 | 角标 | [Ranks.svg](../ArtSource/Cards/Ranks.svg) 与 [Ranks](../Assets/Art/Cards/Ranks) | 13 个独立的白色透明底字形，无需安装字体 |
-| 花色 | [Suits.svg](../ArtSource/Cards/Suits.svg)、[Suits](../Assets/Art/Cards/Suits) 和 [Aces](../Assets/Art/Cards/Aces) | 数字牌用实心符号。A 的大图标分别是鱼、毛线球、纸箱和爪印 |
+| 花色 | [Suits.svg](../ArtSource/Cards/Suits.svg)、[Suits](../Assets/Art/Cards/Suits) 和 [Aces](../Assets/Art/Cards/Aces) | 黑桃带胡须，红桃眯眼，方块眨眼，梅花露出两只爪子。A 的大图标分别是鱼、毛线球、纸箱和爪印 |
 | 人头牌 | [Court.svg](../ArtSource/Cards/Court.svg) 与 [Portraits](../Assets/Art/Cards/Portraits) | 金边底框与三张独立透明底肖像 |
 | 正面 | [Faces](../Assets/Art/Cards/Faces) 和 [Materials](../Assets/Art/Cards/Materials) | 每张卡对应一张 576 × 816 PNG 和一份印刷材质 |
 | 牌背 | [Back.svg](../ArtSource/Cards/Back.svg) 与 [Back.png](../Assets/Art/Cards/Back.png) | 共用的深青色猫咪牌背 |
 
 游戏通过 Addressables 加载 `Cards/Deck`，再从中按牌号取出对应预制体。牌面直接使用材质上的 `_Face`、`_Back`。游戏中只更新位置、纸张形变、光泽和选中效果。[整副牌预览图](../Assets/Art/Cards/Faces.png)仅用来检查印刷效果。
 
+## 花色与余牌
+
+每个花色都有外轮廓、表情和 A 牌徽记三层。以黑桃为例，`Spades` 定义轮廓，`Spades-cat` 是镂空的表情，`Spades-detail` 是鱼。表情从油墨中挖空，反白印在宫廷牌和透明图标上也能看清。2 至 10 沿用扑克牌的点位和方向。
+
+余牌面板 [Stock.prefab](../Assets/Prefabs/UI/Stock.prefab) 使用同一套字形和花色离线印制的 [52 张缩略牌](../Assets/Art/Interface/StockFaces.png)。每行 13 个固定位置，游戏只根据牌堆余量显示对应的格子。桌面试排复用原始牌面和 [半透明材质](../Assets/Art/Cards/Preview.mat)。
+
 ## 重新导出
 
 1. 修改对应原稿。[suits.json](../Tools/CardArt/suits.json) 中的 `ink` 控制角标和点阵，`background` 控制人头牌底框。保持 SVG 中的图层 ID 不变。
 2. 替换猫咪时保留透明背景，以及文件名和 Unity 的 .meta 文件。[deck.cjs](../Tools/CardArt/deck.cjs) 里的 `portraits` 按牌阶指定肖像和留白。每只猫对应四个花色。
-3. 在 `Tools/CardArt` 目录首次使用时运行 `npm ci`，之后运行 `npm run deck`。工具离线排版并输出静态 PNG。已有牌面可直接使用，无需运行 Node.js。
+3. 在 `Tools/CardArt` 目录首次使用时运行 `npm ci`，之后运行 `npm run deck`。工具离线排版并输出牌面和余牌图集。修改[界面原稿](../ArtSource/Interface)后用 `npm run air` 导出按钮、计分栏和余牌底板。已有牌面可直接使用，无需运行 Node.js。
 4. 回到 Unity，执行 **CatCard → Validate Scenes, UI and Scoring**。检查四排预制体和贴图对应关系后，观察手牌大小下的耳尖、爪子、角标和花色。
 
 ## 首版猫咪肖像

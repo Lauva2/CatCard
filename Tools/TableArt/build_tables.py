@@ -29,12 +29,15 @@ def material(name, rough=.62, metal=0, texture=False):
         color = nodes.new('ShaderNodeTexImage')
         color.image = bpy.data.images.load(str(ASSETS / (name + '.png')))
         color.location = (-640, 320)
-        bump = nodes.new('ShaderNodeBump')
-        bump.location = (-280, 0)
-        bump.inputs['Strength'].default_value = .42 if name in ('Blanket','Scratcher') else .15
-        bump.inputs['Distance'].default_value = .039
-        connect(color.outputs['Color'], bump.inputs['Height'])
-        connect(bump.outputs['Normal'], shader.inputs['Normal'])
+        if name == 'Latte':
+            shader.inputs['Specular IOR Level'].default_value = .25
+        else:
+            bump = nodes.new('ShaderNodeBump')
+            bump.location = (-280, 0)
+            bump.inputs['Strength'].default_value = .42 if name in ('Blanket','Scratcher') else .15
+            bump.inputs['Distance'].default_value = .039
+            connect(color.outputs['Color'], bump.inputs['Height'])
+            connect(bump.outputs['Normal'], shader.inputs['Normal'])
     else:
         color = nodes.new('ShaderNodeVertexColor')
         color.layer_name = 'Pigment'
@@ -42,9 +45,19 @@ def material(name, rough=.62, metal=0, texture=False):
     connect(color.outputs['Color'], shader.inputs['Base Color'])
     if name == 'Fleece':
         shader.inputs['Sheen Weight'].default_value = .21
-    if name == 'Lantern':
+    if name in ('Lantern','Air'):
         connect(color.outputs['Color'], shader.inputs['Emission Color'])
-        shader.inputs['Emission Strength'].default_value = 1.25
+        shader.inputs['Emission Strength'].default_value = 1.25 if name == 'Lantern' else .68
+    if name == 'Air':
+        mask = nodes.new('ShaderNodeTexImage')
+        mask.image = bpy.data.images.load(str(ASSETS / 'Air.png'))
+        mask.location = (-640, -360)
+        opacity = nodes.new('ShaderNodeMath')
+        opacity.operation = 'MULTIPLY'
+        opacity.inputs[1].default_value = .31
+        opacity.location = (-240, -120)
+        connect(mask.outputs['Alpha'], opacity.inputs[0])
+        connect(opacity.outputs[0], shader.inputs['Alpha'])
 
 def view(scene, name):
     camera = bpy.data.cameras.new('Table lens')
@@ -79,6 +92,8 @@ def build():
     SOURCE.parent.mkdir(parents=True, exist_ok=True)
     for name in STAGES:
         material(name, .92 if name in ('Blanket','Scratcher') else .47, texture=True)
+    material('Latte', .31, texture=True)
+    material('Air')
     material('Paint')
     material('Fleece', .93)
     material('Enamel', .28)

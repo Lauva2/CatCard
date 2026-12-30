@@ -52,6 +52,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f94f3d59450cbd9429f45d2621ee0d09
+    m_Address: UI/Stock
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ff30804a76bc0a24e8a1904ac80d6dac
     m_Address: Cards/Deck
     m_ReadOnly: 0

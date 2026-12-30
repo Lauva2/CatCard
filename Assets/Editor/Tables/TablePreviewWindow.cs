@@ -13,9 +13,10 @@ namespace CatCard.EditorTools
         private PreviewRenderUtility preview;
         private Tabletop table;
         private int selected = 1;
-        private bool moving = true, props = true, window = true;
+        private bool moving = true, props = true, window = true, atmosphere = true;
         private Vector2? pressedAt;
-        private float windowAmount;
+        private Vector3 focus;
+        private float windowAmount, airAmount;
         private double lastDraw;
         private float pitch = 69.65f, yaw, distance = 14.72f;
 
@@ -23,7 +24,7 @@ namespace CatCard.EditorTools
         private static void Open()
         {
             var editor = GetWindow<TablePreviewWindow>("桌面预览");
-            editor.minSize = new Vector2(505, 346);
+            editor.minSize = new Vector2(565, 346);
         }
 
         private void OnEnable() => wantsMouseMove = true;
@@ -51,11 +52,12 @@ namespace CatCard.EditorTools
             {
                 props = GUILayout.Toggle(props, "道具", EditorStyles.toolbarButton);
                 window = GUILayout.Toggle(window, "窗光", EditorStyles.toolbarButton);
+                atmosphere = GUILayout.Toggle(atmosphere, "氛围", EditorStyles.toolbarButton);
                 moving = GUILayout.Toggle(moving, "动画", EditorStyles.toolbarButton);
                 if (GUILayout.Button("落牌反应", EditorStyles.toolbarButton) && table) { moving = true; table.React(); }
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button("游戏视角", EditorStyles.toolbarButton)) { pitch = 69.65f; yaw = 0; distance = 14.72f; }
-                if (GUILayout.Button("斜视", EditorStyles.toolbarButton)) { pitch = 39; yaw = 21; distance = 19.2f; }
+                if (GUILayout.Button("游戏视角", EditorStyles.toolbarButton)) { focus = Vector3.zero; pitch = 69.65f; yaw = 0; distance = 14.72f; }
+                if (GUILayout.Button("斜视", EditorStyles.toolbarButton)) { focus = Vector3.zero; pitch = 39; yaw = 21; distance = 19.2f; }
                 if (GUILayout.Button("定位预制体", EditorStyles.toolbarButton))
                     EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<GameObject>(Path));
             }
@@ -81,7 +83,7 @@ namespace CatCard.EditorTools
                 if (ev.type == EventType.MouseDown && ev.button == 0) pressedAt = ev.mousePosition;
                 if (ev.type == EventType.MouseUp && ev.button == 0 && pressedAt.HasValue && table &&
                     (pressedAt.Value - ev.mousePosition).sqrMagnitude < 16 &&
-                    table.TryTouch(preview.camera.ViewportPointToRay(p), out _))
+                    table.TryTap(preview.camera.ViewportPointToRay(p)))
                 {
                     moving = true;
                     Repaint();
@@ -94,9 +96,19 @@ namespace CatCard.EditorTools
                     pitch = Mathf.Clamp(pitch - ev.delta.y * .38f, 12, 89);
                     ev.Use(); Repaint();
                 }
-                if (ev.type == EventType.ScrollWheel)
+                if (ev.type == EventType.MouseDrag && ev.button == 2 && preview != null)
                 {
-                    distance = Mathf.Clamp(distance * Mathf.Exp(ev.delta.y * .038f), 6, 32);
+                    var offset = new Vector2(ev.delta.x / rect.width, -ev.delta.y / rect.height);
+                    if (OnTable(p - offset, out var previous) && OnTable(p, out var current))
+                        MoveFocus(previous - current);
+                    ev.Use(); Repaint();
+                }
+                if (ev.type == EventType.ScrollWheel && preview != null)
+                {
+                    float nextDistance = Mathf.Clamp(distance * Mathf.Exp(ev.delta.y * .038f), 2.8f, 32);
+                    if (OnTable(p, out var hit))
+                        MoveFocus((hit - focus) * (1 - nextDistance / distance));
+                    distance = nextDistance;
                     ev.Use(); Repaint();
                 }
             }
@@ -104,6 +116,7 @@ namespace CatCard.EditorTools
             if (ev.type != EventType.Repaint) return;
             var before = Shader.GetGlobalVector("_CatWindow");
             var lamp = Shader.GetGlobalVector("_CatLamp");
+            var room = Shader.GetGlobalVector("_CatRoom");
             try
             {
                 if (preview == null) Initialize();
@@ -115,10 +128,25 @@ namespace CatCard.EditorTools
             {
                 Shader.SetGlobalVector("_CatWindow", before);
                 Shader.SetGlobalVector("_CatLamp", lamp);
+                Shader.SetGlobalVector("_CatRoom", room);
             }
         }
 
         private string Path => "Assets/Prefabs/Tables/" + Models[selected] + ".prefab";
+
+        private bool OnTable(Vector2 viewport, out Vector3 point)
+        {
+            var ray = preview.camera.ViewportPointToRay(viewport);
+            bool hit = new Plane(Vector3.up, 0).Raycast(ray, out var depth);
+            point = ray.GetPoint(depth);
+            return hit;
+        }
+
+        private void MoveFocus(Vector3 delta)
+        {
+            focus.x = Mathf.Clamp(focus.x + delta.x, -8, 8);
+            focus.z = Mathf.Clamp(focus.z + delta.z, -4, 5);
+        }
 
         private void Initialize()
         {
@@ -126,6 +154,7 @@ namespace CatCard.EditorTools
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(Path);
             table = preview.InstantiatePrefabInScene(source).GetComponent<Tabletop>();
             windowAmount = table.windowLight;
+            airAmount = table.atmosphere;
             preview.lights[0].intensity = 1;
             preview.lights[0].shadows = LightShadows.Soft;
             preview.lights[1].intensity = 0;
@@ -138,7 +167,7 @@ namespace CatCard.EditorTools
         {
             var camera = preview.camera;
             var rotation = Quaternion.Euler(pitch, yaw, 0);
-            camera.transform.SetPositionAndRotation(rotation * Vector3.back * distance, rotation);
+            camera.transform.SetPositionAndRotation(focus + rotation * Vector3.back * distance, rotation);
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.11f, .082f, .08f);
             camera.nearClipPlane = .07f;
@@ -147,6 +176,7 @@ namespace CatCard.EditorTools
             camera.fieldOfView = 34;
             table.props.gameObject.SetActive(props);
             table.windowLight = window ? windowAmount : 0;
+            table.atmosphere = atmosphere ? airAmount : 0;
             double now = EditorApplication.timeSinceStartup;
             table.Tick(moving ? Mathf.Min((float)(now - lastDraw), .055f) : 0, Aspect);
             lastDraw = now;

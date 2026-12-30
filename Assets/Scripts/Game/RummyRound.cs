@@ -12,30 +12,30 @@ namespace CatCard
         public const int HandSize = 8;
         private readonly int[] seeds = new int[3];
 
-        // Each seed has a verified route for every possible team at that stage.
+        // Each seed has a verified route under the current scoring rules.
         // The seed bank depends on the deck order, initial draw and shuffle algorithm.
         private static readonly int[][] Deals =
         {
             new[]
             {
-                1, 16, 22, 24, 26, 28, 31, 52, 54, 60, 78, 82, 89, 103, 111, 118, 139, 146, 156, 173,
-                178, 203, 291, 296, 298, 302, 310, 317, 344, 374, 377, 391, 404, 407, 436, 454, 463, 487, 500, 508,
-                518, 530, 543, 579, 586, 603, 626, 630, 655, 656, 688, 690, 700, 715, 721, 790, 798, 822, 823, 841,
-                865, 877, 887, 952, 1052, 1069, 1114, 1123, 1193, 1213, 1242, 1283, 1307, 1489, 1570, 1619, 1713, 1742, 1842, 1850
+                1, 22, 26, 28, 31, 54, 60, 81, 82, 89, 90, 93, 103, 111, 118, 139, 156, 178, 188, 203,
+                218, 270, 291, 296, 298, 310, 344, 365, 374, 391, 404, 418, 436, 454, 467, 470, 508, 530, 543, 579,
+                586, 603, 608, 623, 626, 653, 655, 656, 688, 703, 715, 721, 790, 792, 798, 812, 822, 823, 891, 931,
+                948, 952, 1027, 1052, 1063, 1084, 1114, 1213, 1242, 1245, 1271, 1283, 1297, 1307, 1438, 1570, 1619, 1713, 1742, 1842
             },
             new[]
             {
-                20010, 20020, 20033, 20034, 20040, 20043, 20048, 20066, 20070, 20079, 20080, 20081, 20095, 20110, 20111, 20114, 20115, 20131, 20143, 20170,
-                20181, 20182, 20186, 20197, 20203, 20210, 20211, 20212, 20222, 20250, 20260, 20272, 20297, 20300, 20305, 20309, 20320, 20329, 20340, 20360,
-                20372, 20413, 20426, 20445, 20472, 20483, 20495, 20498, 20521, 20525, 20563, 20566, 20568, 20569, 20576, 20590, 20601, 20652, 20683, 20700,
-                20713, 20743, 20749, 20770, 20786, 20802, 20831, 20858, 20896, 20942, 21008, 21034, 21201, 21281, 21283, 21305, 21385, 21669, 21843, 21868
+                20010, 20020, 20040, 20043, 20066, 20080, 20114, 20115, 20131, 20143, 20170, 20181, 20182, 20186, 20197, 20210, 20211, 20213, 20222, 20235,
+                20250, 20253, 20260, 20272, 20300, 20305, 20320, 20324, 20329, 20340, 20363, 20372, 20396, 20413, 20445, 20472, 20481, 20483, 20495, 20498,
+                20519, 20521, 20547, 20563, 20569, 20576, 20590, 20601, 20611, 20625, 20633, 20655, 20683, 20700, 20728, 20732, 20743, 20749, 20770, 20780,
+                20786, 20802, 20831, 20833, 20835, 20849, 20858, 20896, 20909, 20935, 20942, 20975, 21034, 21201, 21281, 21283, 21305, 21385, 21843, 21868
             },
             new[]
             {
-                40041, 40043, 40049, 40057, 40064, 40071, 40077, 40083, 40088, 40089, 40105, 40106, 40108, 40111, 40122, 40123, 40161, 40166, 40177, 40179,
-                40185, 40190, 40193, 40195, 40208, 40221, 40222, 40252, 40268, 40277, 40310, 40321, 40323, 40329, 40333, 40345, 40353, 40354, 40379, 40391,
-                40400, 40418, 40426, 40433, 40459, 40478, 40479, 40480, 40538, 40545, 40551, 40591, 40595, 40608, 40615, 40626, 40651, 40716, 40733, 40747,
-                40749, 40794, 40822, 40865, 40901, 40929, 40987, 41005, 41027, 41029, 41055, 41084, 41148, 41164, 41167, 41252, 41325, 41463, 41701, 41805
+                40002, 40008, 40041, 40042, 40049, 40050, 40053, 40070, 40071, 40077, 40080, 40082, 40088, 40089, 40104, 40105, 40108, 40111, 40121, 40152,
+                40161, 40166, 40185, 40195, 40208, 40221, 40222, 40308, 40310, 40321, 40323, 40329, 40345, 40347, 40353, 40354, 40374, 40379, 40391, 40400,
+                40418, 40426, 40433, 40459, 40479, 40480, 40538, 40545, 40551, 40595, 40608, 40615, 40626, 40716, 40732, 40733, 40747, 40749, 40781, 40818,
+                40822, 40864, 40865, 40919, 40922, 40929, 40933, 40968, 40987, 40998, 41005, 41016, 41027, 41029, 41055, 41148, 41163, 41252, 41325, 41463
             }
         };
 
@@ -46,13 +46,26 @@ namespace CatCard
         public int Swaps { get; private set; }
         public int Selected { get; private set; }
         public int SelectedCount => RummyRules.Count(Selected);
-        public Partners Cats { get; private set; }
         public int[][] Table { get; private set; }
         public List<int> Hand { get; } = new List<int>(HandSize);
         public List<int> Pile { get; } = new List<int>(RummyRules.DeckSize);
+        private readonly List<int> drawn = new List<int>(HandSize);
+        internal IReadOnlyList<int> Drawn => drawn;
         private Dictionary<int, ScoredPlay> Moves { get; set; }
         public bool HasMoves => Moves.Count > 0;
-        public bool CanPlay => Status == RoundStatus.Playing && Moves.ContainsKey(Selected);
+        public bool CanPlay => Preview() != null;
+
+        // Read the same solution Play will commit. A card dragged into the
+        // play area can be included without first changing the selection.
+        internal ScoredPlay Preview(int draggedCard = -1)
+        {
+            if (Status != RoundStatus.Playing) return null;
+            int mask = Selected;
+            int index = draggedCard < 0 ? -1 : Hand.IndexOf(draggedCard);
+            if (index >= 0) mask |= 1 << index;
+            return Moves.TryGetValue(mask, out var move) ? move : null;
+        }
+
         public ScoredPlay LastPlay { get; private set; }
         public RoundStatus Status { get; private set; }
         public bool CanSwap => Status == RoundStatus.Playing && Swaps > 0 && SelectedCount > 0 &&
@@ -68,11 +81,9 @@ namespace CatCard
             Deal();
         }
 
-        public void Advance(bool firstOption)
+        public void Advance()
         {
             if (Status != RoundStatus.Passed || Stage >= 2) return;
-            Cats |= Stage == 0 ? (firstOption ? Partners.Orange : Partners.Ragdoll)
-                               : (firstOption ? Partners.Calico : Partners.Black);
             Stage++;
             Deal();
         }
@@ -87,6 +98,7 @@ namespace CatCard
             LastPlay = null;
             Hand.Clear();
             Pile.Clear();
+            drawn.Clear();
             int seed = seeds[Stage];
             if (seed == -1)
             {
@@ -128,7 +140,7 @@ namespace CatCard
             Selected = 0;
             Status = Score >= Target ? RoundStatus.Passed : Hands <= 0 ? RoundStatus.Failed : RoundStatus.Playing;
             Moves = Status == RoundStatus.Playing
-                ? RummyRules.Solve(Table, Hand, Cats) : new Dictionary<int, ScoredPlay>();
+                ? RummyRules.Solve(Table, Hand) : new Dictionary<int, ScoredPlay>();
             if (Status == RoundStatus.Playing && Moves.Count == 0 &&
                 (Pile.Count == 0 || Swaps == 0 && !CanRedraw)) Status = RoundStatus.Failed;
         }
@@ -162,7 +174,8 @@ namespace CatCard
 
         public bool Play()
         {
-            if (Status != RoundStatus.Playing || !Moves.TryGetValue(Selected, out var move)) return false;
+            var move = Preview();
+            if (move == null) return false;
             Hands--;
             Score += move.Total;
             LastPlay = move;
@@ -170,6 +183,7 @@ namespace CatCard
             for (int i = Hand.Count - 1; i >= 0; i--)
                 if ((Selected & (1 << i)) != 0) Hand.RemoveAt(i);
             if (Hands > 0 && Score < Target) Draw();
+            else drawn.Clear();
             Evaluate();
             return true;
         }
@@ -179,11 +193,13 @@ namespace CatCard
             if (redraw ? !CanRedraw : !CanSwap) return false;
             int mask = redraw ? (1 << Math.Min(Hand.Count, Pile.Count)) - 1 : Selected;
             if (redraw) Hands--; else Swaps--;
+            drawn.Clear();
             for (int i = 0; i < Hand.Count; i++)
             {
                 if ((mask & (1 << i)) == 0) continue;
                 Pile.Add(Hand[i]);
                 Hand[i] = Pile[0];
+                drawn.Add(Hand[i]);
                 Pile.RemoveAt(0);
             }
             Hand.Sort();
@@ -194,7 +210,9 @@ namespace CatCard
         private void Draw()
         {
             int n = Math.Min(HandSize - Hand.Count, Pile.Count);
-            Hand.AddRange(Pile.GetRange(0, n));
+            drawn.Clear();
+            for (int i = 0; i < n; i++) drawn.Add(Pile[i]);
+            Hand.AddRange(drawn);
             Pile.RemoveRange(0, n);
             Hand.Sort();
         }

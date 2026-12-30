@@ -60,10 +60,10 @@ namespace CatCard
             return q.x * q.x / (width * width) + q.y * q.y / (height * height) < 1;
         }
 
-        internal bool TryPet(Ray ray, float age)
+        internal bool TryPet(float age)
         {
             // Allow the paw to turn back over before starting another wave.
-            if (age - touched < .82f || !Hit(ray)) return false;
+            if (age - touched < .82f) return false;
             lastLook = touched = age;
             target = Vector2.zero;
             return true;

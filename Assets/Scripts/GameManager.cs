@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Threading.Tasks;
 using CatCard.UI;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace CatCard
         public bool AcceptingInput => Phase == GamePhase.Menu || Phase == GamePhase.Playing;
         public bool IsBlocked => Phase == GamePhase.Loading || popupPending ||
                                  UI.IsOpen<PauseUI>() || UI.IsOpen<RulesUI>() || UI.IsOpen<ResultUI>();
+        internal bool IsCounting { get; private set; }
         internal bool Ready => Phase == GamePhase.Playing && Round.Status == RoundStatus.Playing &&
                                !IsBlocked && Table && !Table.Busy;
         private AsyncOperationHandle<GameObject> deckHandle;
@@ -53,6 +55,7 @@ namespace CatCard
             UI.Register<MainMenuUI>("UI/MainMenu");
             UI.Register<GameHudUI>("UI/GameHud");
             UI.Register<HandUI>("UI/Hand");
+            UI.Register<StockUI>("UI/Stock");
             UI.Register<PauseUI>("UI/Pause");
             UI.Register<RulesUI>("UI/Rules");
             UI.Register<ResultUI>("UI/Result");
@@ -108,7 +111,7 @@ namespace CatCard
                 else
                 {
                     Round = new RummyRound();
-                    await Task.WhenAll(UI.OpenAsync<GameHudUI>(), UI.OpenAsync<HandUI>());
+                    await Task.WhenAll(UI.OpenAsync<GameHudUI>(), UI.OpenAsync<HandUI>(), UI.CreateAsync<StockUI>());
                     Table.BeginRound(Round);
                     Refresh();
                 }
@@ -165,12 +168,18 @@ namespace CatCard
 
         public void Pause() { if (Ready) ShowPopup<PauseUI>(); }
 
+        internal void InspectStock(bool show)
+        {
+            // Preloaded on entry to MainGame. Hiding supersedes a pending open.
+            if (show && Ready) _ = UI.OpenAsync<StockUI>();
+            else UI.Hide<StockUI>();
+        }
+
         public void Toggle(int card)
         {
             if (!Ready) return;
             Round.Toggle(card);
-            Table.Tap(card, Round.IsSelected(card));
-            if (Round.IsSelected(card)) Sound.Grab(); else Sound.Release();
+            if (Round.IsSelected(card)) Sound.Grab(); else Sound.Release(Table.Surface);
             Table.RefreshSelection();
             Refresh();
         }
@@ -179,7 +188,7 @@ namespace CatCard
         {
             if (!Ready) return;
             Round.Clear();
-            Sound.Release();
+            Sound.Release(Table.Surface);
             Table.RefreshSelection();
             Refresh();
         }
@@ -204,25 +213,37 @@ namespace CatCard
 
         internal void PlayLanded()
         {
-            Sound.Score(Round.LastPlay.Multiplier);
-            UI.Find<GameHudUI>()?.Award();
+            if (!IsCounting) StartCoroutine(CountPlay());
+        }
+
+        private IEnumerator CountPlay()
+        {
+            IsCounting = true;
+            try
+            {
+                var hud = UI.Find<GameHudUI>();
+                if (hud) yield return hud.CountPlay();
+                Table.DealRefill();
+                if (hud) yield return hud.BankScore();
+            }
+            finally { IsCounting = false; }
         }
 
         public void Exchange()
         {
             if (!Ready) return;
             if (!Round.Swap(Round.CanRedraw)) { Table.Reject(); return; }
-            Sound.Release();
+            Sound.Release(Table.Surface);
             Table.Resolve();
             Refresh();
         }
 
-        public void Next(bool first)
+        public void Next()
         {
             if (Phase != GamePhase.Results) return;
             if (Round.Status == RoundStatus.Failed) Round.Retry();
             else if (Round.Stage == 2) Round = new RummyRound(false);
-            else Round.Advance(first);
+            else Round.Advance();
             ResumeRound();
         }
 

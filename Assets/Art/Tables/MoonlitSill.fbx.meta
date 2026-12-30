@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Air
+    second: {fileID: 2100000, guid: 86690ddbefea05c4da991ab2c6378a91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Brass
     second: {fileID: 2100000, guid: 66cbb90f56231614686fe0f2454f96be, type: 2}
   - first:

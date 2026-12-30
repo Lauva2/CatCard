@@ -265,6 +265,8 @@ MonoBehaviour:
   land: {fileID: 8300000, guid: 202fa27d54d90de41954363bbd7d5920, type: 3}
   rustle: {fileID: 8300000, guid: 5ec5ea1e94732194895d736641752ba9, type: 3}
   chirp: {fileID: 8300000, guid: 848388a73e5152647b1df11663cb764d, type: 3}
+  musicLoop: {fileID: 8300000, guid: 9e7c92aecbf2ee392e6034d4250d540e, type: 3}
+  musicVolume: 0.16
 --- !u!82 &334499920
 AudioSource:
   m_ObjectHideFlags: 0
@@ -907,9 +909,11 @@ MonoBehaviour:
   sunlight: {fileID: 18625592}
   tabletops:
   - {fileID: 1519542616}
-  hoverScale: 1.115
-  tiltDegrees: 9
-  selectionRise: 43
+  hoverDegrees: 4.8
+  tiltDegrees: 6.5
+  pickupDelay: 0.2
+  selectTime: 0.036
+  selectionRise: 50
   settleTime: 0.074
   dragFollow: 0.031
   dealDuration: 0.34

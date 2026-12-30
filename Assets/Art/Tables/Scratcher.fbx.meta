@@ -7,8 +7,28 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Air
+    second: {fileID: 2100000, guid: 86690ddbefea05c4da991ab2c6378a91, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Brass
+    second: {fileID: 2100000, guid: 66cbb90f56231614686fe0f2454f96be, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Desk
     second: {fileID: 2100000, guid: 48c465c3c821b4c478dc7f74e82e88b3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Enamel
+    second: {fileID: 2100000, guid: 8e301521d0adafb4597280aa09070d64, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Fleece
+    second: {fileID: 2100000, guid: 20f4adef4d5c11d45a4dcc86354974cd, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

@@ -58,11 +58,17 @@ function portrait(r) {
   return png(data, x - width / 2, y, width, height)
 }
 
+// Fixed-size miniatures keep every rank readable when all 52 slots are shown.
+const stock = []
 function printSuit(suit) {
   const {ink, background} = palette[suit.toLowerCase()]
-  const pip = '<path fill="' + ink + '" d="' + cut(symbols, suit) + '"/>'
+  // Cut the expression through the ink. The same negative space works
+  // on an ivory face, a transparent icon and the reversed court print.
+  const outline = cut(symbols, suit)
+  const shape = d => '<path fill-rule="evenodd" fill="' + ink + '" d="' + d + '"/>'
+  const pip = shape(outline + cut(symbols, suit + '-cat'))
   const detail = symbols.split('id="' + suit + '-detail"')[1].split('</g>')[0]
-  const ace = pip + '<g' + detail.replace('transform="translate(0 110)"', '')
+  const ace = shape(outline) + '<g' + detail.replace('transform="translate(0 110)"', '')
     .replaceAll('currentColor', ink) + '</g>'
   for (const [folder, shape] of [['Suits', pip], ['Aces', ace]]) {
     save(path.join(art, folder, suit + '.png'), wrap(108, 108, at(shape, 54, 54)), 432)
@@ -70,6 +76,9 @@ function printSuit(suit) {
   return ranks.map((r, i) => {
     const x = i === 9 ? 44 : 42
     const mark = rank(i, ink)
+    const small = '<rect x="3" y="3" width="122" height="82" rx="12" fill="' + paper + '"/>' +
+      at(mark, 17, 16, .63) + at(pip, 89, 44, .49)
+    stock.push(at(small, i * 128, suits.indexOf(suit) * 88))
     const corners = both(at(mark, x - 30, 18) + at(pip, x, i === 11 ? 136 : 131, .53))
     let center
     if (i === 0) center = at(ace, 180, 255, 1.95)
@@ -91,6 +100,7 @@ for (let i = 0; i < ranks.length; i++) {
 }
 save(path.join(art, 'Back.png'), source('Back'), 576)
 const all = suits.map(printSuit)
+save(path.join(art, '../Interface/StockFaces.png'), wrap(1664, 352, stock.join('')), 1664)
 function proof(rows, name, width) {
   const w = 360 + 20, h = 510 + 20
   const output = rows.map((row, y) => row.map((card, x) =>
@@ -101,6 +111,9 @@ function proof(rows, name, width) {
 }
 proof(all, 'Deck', 2976)
 fs.copyFileSync(path.join(prints, 'Deck.png'), path.join(art, 'Faces.png'))
-proof([[all[0][0], all[1][6], all[2][9], all[3][7]]], 'Suits', 1232)
+proof(all.map(row => row.slice(1, 10)), 'Numbers', 2752)
+const examples = Array.from({length: 9}, (_, i) => all[i % 4][i + 1])
+proof([examples.slice(0, 3), examples.slice(3, 6), examples.slice(6)], 'NumberCards', 1160)
+proof([[all[0][1], all[1][4], all[2][6], all[3][9]]], 'Suits', 1232)
 proof([10, 11, 12].map(i => all.map(row => row[i])), 'Court', 1540)
 proof([[all[0][10], all[1][11], all[3][12]]], 'JQK', 1160)

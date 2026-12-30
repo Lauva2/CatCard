@@ -31,6 +31,21 @@ def animate(scene):
                 wind=sin(a*2+shift)+.46*cos(a*3+.7*shift)
                 poses.append((frame,neutral,(2.8*wind,3.6*wind,4.2*sin(a+shift))))
             key_object(obj,poses)
+        elif name == 'Move_Cup':
+            key_object(obj,[start,(86,neutral,neutral),(89,neutral,(0,0,-5)),(95,neutral,(0,0,2)),
+                (101,neutral,(0,0,-.9)),(116,neutral,neutral),finish])
+        elif name == 'Move_Needle':
+            f = 52 if '.' in obj.name else 34
+            key_object(obj,[start,(f,neutral,neutral),(f+3,neutral,(0,0,2.6)),
+                (f+8,neutral,(0,0,-1.4)),(f+14,neutral,(0,0,.55)),(f+23,neutral,neutral),finish])
+        elif name == 'Move_Lantern':
+            key_object(obj, [(1+i*8,neutral,(0,0,4.3*sin(tau*i/12))) for i in range(25)])
+        elif name == 'Move_Feather':
+            key_object(obj, [start,(38,neutral,(0,2,5)),(79,neutral,(0,0,0)),(92,neutral,(5,-2,-14)),
+                (106,neutral,(0,1,8)),(119,neutral,(0,0,-5)),(146,neutral,(0,0,2)),finish])
+        elif name == 'Rising steam':
+            key_object(obj, [(1+i*8,(.059*sin(tau*i/12),0,.06*sin(tau*i/8)),neutral)
+                             for i in range(25)])
         elif name == 'Move_Yarn':
             key_object(obj,[start,(29,(.155,0,0),(0,12.2,0)),
                 (56,neutral,neutral),(122,(.04,0,0),(0,3.18,0)),finish])

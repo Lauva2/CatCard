@@ -234,9 +234,11 @@ MonoBehaviour:
   - {fileID: 627611632}
   - {fileID: 148122579}
   - {fileID: 1519542616}
-  hoverScale: 1.115
-  tiltDegrees: 9
-  selectionRise: 43
+  hoverDegrees: 4.8
+  tiltDegrees: 6.5
+  pickupDelay: 0.2
+  selectTime: 0.036
+  selectionRise: 50
   settleTime: 0.074
   dragFollow: 0.031
   dealDuration: 0.34
