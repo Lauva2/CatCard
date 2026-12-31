@@ -2,6 +2,8 @@
 
 一款猫咪主题的 3D 拉米牌闯关游戏。每关有 4 次出牌和 3 次换牌，依次挑战 150、250、400 分。得分取决于新牌分值和组合难度。
 
+换电脑继续开发时，先读 [开发约定](AGENTS.md) 和 [项目交接与下一步](Docs/CodexHandoff.md)。[肉鸽玩法设计](Docs/RoguelikeDesign.md) 单独记录已确认的目标、试玩参数和未决问题。
+
 ## 试玩
 
 用 Unity 2022.3.62f2 打开项目，等 Package Manager 完成导入后，打开 [MainMenu](Assets/Scenes/MainMenu.unity) 并按 Play。调试牌桌时也能从 [MainGame](Assets/Scenes/MainGame.unity) 开始，游戏会先初始化主菜单中的管理器，再进入牌局。
