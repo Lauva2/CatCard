@@ -5,11 +5,15 @@ namespace CatCard.UI
 {
     public sealed class RecordUI : UIBase
     {
-        public Button dismiss;
+        public Button dismiss, replay;
         public TMP_Text stage, hand, factor, plays;
         public TMP_Text runs, sets, multiple, dual, regroups;
 
-        protected override void OnCreate() => dismiss.onClick.AddListener(Hide);
+        protected override void OnCreate()
+        {
+            dismiss.onClick.AddListener(Hide);
+            replay.onClick.AddListener(Game.ReplayList);
+        }
 
         protected override void OnOpen(object data)
         {
@@ -23,6 +27,7 @@ namespace CatCard.UI
             multiple.text = p.Multiple.ToString();
             dual.text = p.Dual.ToString();
             regroups.text = p.Regroups.ToString();
+            replay.Select();
         }
     }
 }

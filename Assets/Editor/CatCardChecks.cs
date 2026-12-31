@@ -36,10 +36,12 @@ namespace CatCard.EditorTools
             Check(card != null && card.address == "Cards/PlayingCard", "Playing card address");
             ValidateControls();
             ValidateDeck();
+            CompanionCatalogChecks.Validate();
             ValidateRanks();
             ValidateProgress();
             ValidateDirectedPlay();
             ValidateSessionUI();
+            CollectionChecks.Validate();
             var stock = AssetDatabase.LoadAssetAtPath<Mesh>(CardMeshBuilder.AssetPath);
             Check(stock && stock.vertices.Any(v => Mathf.Abs(v.x) < .01f && Mathf.Abs(v.y) < .01f)
                 && stock.bounds.size.z > .24f, "Rebuild the flexible card mesh");
@@ -251,6 +253,12 @@ namespace CatCard.EditorTools
                 restored.Score == round.Score && restored.Hand.SequenceEqual(round.Hand) &&
                 restored.Table.SelectMany(g => g).SequenceEqual(round.Table.SelectMany(g => g)),
                 "Resume the directed layout and score");
+            var archive = new ReplayBook();
+            archive.Restore(save, round.Hand.ToArray(), HandSort.Manual);
+            var replay = archive.Latest.Open(false);
+            Check(replay.Forward() && replay.NextDrag == 16 && replay.NextTarget == 3 &&
+                replay.Forward() && replay.Round.Score == 84 && replay.Back() && replay.Round.Score == 44,
+                "Step through legacy and directed plays in one replay");
             save.Version = 1;
             Check(!RummyRound.TryRestore(save, out _), "Legacy saves cannot contain a directed play");
         }
@@ -267,11 +275,12 @@ namespace CatCard.EditorTools
             }
 
             var menu = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/MainMenu.prefab").GetComponent<MainMenuUI>();
-            Check(menu.startButton && menu.continueButton && menu.newButton && menu.recordButton && menu.soundButton, "Menu session controls");
+            Check(menu.startButton && menu.continueButton && menu.newButton && menu.recordButton && menu.soundButton &&
+                menu.practiceButton && menu.albumButton, "Menu session controls");
             var result = Panel<ResultUI>("Result");
             Check(result.card && result.stamp && result.crown && result.kitten && result.stageName && result.score &&
                 result.target && result.bestHand && result.bestPoints && result.bestMultiplier && result.remaining &&
-                result.again && result.menu, "Result card and stamp");
+                result.again && result.menu && result.replay && result.replayBest, "Result card and stamp");
             var audio = Panel<SoundUI>("Sound");
             Check(audio.dismiss && audio.mute && audio.effects && audio.music && audio.music != audio.effects &&
                 audio.music.maxValue == 100 && audio.effects.maxValue == 100 && audio.music.handleRect &&
@@ -279,7 +288,7 @@ namespace CatCard.EditorTools
                 audio.music.navigation.selectOnDown == audio.effects && audio.effects.navigation.selectOnDown == audio.mute,
                 "Independent volume sliders and keyboard navigation");
             var record = Panel<RecordUI>("Record");
-            Check(record.dismiss && record.stage && record.hand && record.factor && record.plays &&
+            Check(record.dismiss && record.replay && record.stage && record.hand && record.factor && record.plays &&
                 record.runs && record.sets && record.multiple && record.dual && record.regroups, "Records book");
             var confirm = Panel<NewGameUI>("NewGame");
             Check(confirm.confirm && confirm.cancel && confirm.savedStage &&

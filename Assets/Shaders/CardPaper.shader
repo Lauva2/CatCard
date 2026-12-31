@@ -4,6 +4,8 @@ Shader "CatCard/CardPaper"
     {
         _Face ("Face", 2D) = "white" {}
         _Back ("Back", 2D) = "white" {}
+        [PerRendererData] _SkinPaper ("Stock", 2D) = "white" {}
+        [PerRendererData] _SkinInk ("Suit ink", Vector) = (0,0,0,0)
         [PerRendererData] _Linen ("Linen finish", 2D) = "gray" {}
         [PerRendererData] _Plates ("Portrait frames", 2D) = "black" {}
         [PerRendererData] _Parts ("Portrait pieces", 2D) = "black" {}
@@ -43,6 +45,7 @@ Shader "CatCard/CardPaper"
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #include "WindowLight.cginc"
             #include "CourtPrint.cginc"
+            #include "CardSkin.cginc"
             sampler2D _Face, _Back, _Linen;
             float _Selected, _Link, _ScoreShade, _Foil, _Aim;
             float4 _Glint, _Tally;
@@ -87,6 +90,7 @@ Shader "CatCard/CardPaper"
                 {
                     baseColor = i.uv.z > .5 ? tex2D(_Back,uv).rgb : tex2D(_Face,uv).rgb;
                     UNITY_BRANCH if (_Court.x > 0 && i.uv.z < .5) baseColor = courtPrint(uv,baseColor);
+                    UNITY_BRANCH if (_SkinInk.w > 0 && i.uv.z < .5) baseColor = skinPrint(uv,baseColor);
                     float grain = clamp(tex2D(_Linen, uv*float2(.706,1)).r - .546, -.13, .13);
                     baseColor *= (.86 + .16*saturate(ndl)) * (1 + .91*grain);
                     float2 edge = abs(uv-.5)*float2(1,1.416667) - float2(.42,.62833);

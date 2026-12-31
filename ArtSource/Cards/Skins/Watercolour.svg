@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="510" viewBox="0 0 360 510">
+  <title>Rain on the hydrangeas</title>
+  <defs>
+    <image id="reverse" href="Watercolour.png" width="360" height="510"/>
+    <linearGradient id="wash" x1="0" y1="1" x2=".9" y2="0">
+      <stop stop-color="#d0e4fb"/><stop offset=".23" stop-color="#fcffef"/>
+      <stop offset=".68" stop-color="#fffaf8"/><stop offset="1" stop-color="#cdeff6"/>
+    </linearGradient>
+    <radialGradient id="fade" cx="0" cy="0" r=".93">
+      <stop stop-color="white"/><stop offset=".56" stop-color="white"/>
+      <stop offset="1" stop-color="black"/>
+    </radialGradient>
+    <mask id="corner"><rect width="188" height="155" fill="url(#fade)"/></mask>
+    <g id="flowers">
+      <g mask="url(#corner)" transform="translate(360 0) scale(-.85 .85)">
+        <use href="#reverse"/>
+      </g>
+      <g fill="#839ecd" opacity=".64">
+        <circle cx="303" cy="101" r="2.6"/><circle cx="339" cy="146" r="3.5"/>
+        <circle cx="344" cy="158" r="1.9"/><circle cx="282" cy="14" r="1.4"/>
+      </g>
+    </g>
+    <g id="paper">
+      <rect width="360" height="510" fill="url(#wash)"/>
+      <g opacity=".12" transform="translate(0 -1) scale(1.97 4.8)">
+        <use href="#reverse" x="-158"/>
+      </g>
+      <use href="#flowers"/><use href="#flowers" transform="rotate(180 180 255)"/>
+    </g>
+  </defs>
+  <use href="#reverse"/>
+</svg>

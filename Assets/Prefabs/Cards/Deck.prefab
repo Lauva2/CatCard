@@ -278,6 +278,59 @@ MonoBehaviour:
   - {fileID: 4826670695580956350}
   - {fileID: 3122781221506432562}
   previewPaper: {fileID: 2100000, guid: 0638fb1ec8468a149a058979033ab0dc, type: 2}
+  skins:
+  - sample: {fileID: 2800000, guid: c3bf37e8118371e4abd69494e2ba1fae, type: 3}
+    back: {fileID: 2800000, guid: 1be63a6fb2b1e7e489eade45a5000079, type: 3}
+    paper: {fileID: 0}
+    inks: []
+  - sample: {fileID: 2800000, guid: a1e27b4564b372446937d77658450fbc, type: 3}
+    back: {fileID: 2800000, guid: 9c203d04275a01846aead93fcb2e8389, type: 3}
+    paper: {fileID: 2800000, guid: ab01b15ded62f68479ad8d2eddce9eba, type: 3}
+    inks:
+    - {r: 0.145098, g: 0.1568627, b: 0.2235294, a: 1}
+    - {r: 0.6392157, g: 0.1058824, b: 0.1921569, a: 1}
+    - {r: 0.5764706, g: 0.2784314, b: 0.0509804, a: 1}
+    - {r: 0.0823529, g: 0.3411765, b: 0.2627451, a: 1}
+  - sample: {fileID: 2800000, guid: 065d4b346a50dcd47a5a9fb82762d926, type: 3}
+    back: {fileID: 2800000, guid: 4275ad3ecb7ba45479948b706d938592, type: 3}
+    paper: {fileID: 2800000, guid: 5d442f127bd1272428d1a0a24908bc16, type: 3}
+    inks:
+    - {r: 0.1490196, g: 0.2235294, b: 0.4039216, a: 1}
+    - {r: 0.6784314, g: 0.145098, b: 0.3411765, a: 1}
+    - {r: 0.6470588, g: 0.2941176, b: 0.0392157, a: 1}
+    - {r: 0, g: 0.3960784, b: 0.3764706, a: 1}
+  - sample: {fileID: 2800000, guid: e92110758de85c541894b1af0f5f5d9b, type: 3}
+    back: {fileID: 2800000, guid: 364131b4e50eb2f46b728852d481062a, type: 3}
+    paper: {fileID: 2800000, guid: 1def343c3952a73499d1134e82190a22, type: 3}
+    inks:
+    - {r: 0.0862745, g: 0.1803922, b: 0.3254902, a: 1}
+    - {r: 0.7098039, g: 0.1529412, b: 0.1372549, a: 1}
+    - {r: 0.5882353, g: 0.254902, b: 0.0313725, a: 1}
+    - {r: 0.0745098, g: 0.3607843, b: 0.2745098, a: 1}
+  - sample: {fileID: 2800000, guid: 32f4bf4b0ac034d49bce3b107e89eb52, type: 3}
+    back: {fileID: 2800000, guid: cbb77a9f77d79714395a5ee5c4bf3779, type: 3}
+    paper: {fileID: 2800000, guid: 5340dd453e775e447a1eb42f71884772, type: 3}
+    inks:
+    - {r: 0.1882353, g: 0.1333333, b: 0.1333333, a: 1}
+    - {r: 0.5254902, g: 0.1215686, b: 0.1372549, a: 1}
+    - {r: 0.4705882, g: 0.2078431, b: 0.0078431, a: 1}
+    - {r: 0.0627451, g: 0.2980392, b: 0.2509804, a: 1}
+  - sample: {fileID: 2800000, guid: 226c862c241b4c02ab1b0897ddbb2ad8, type: 3}
+    back: {fileID: 2800000, guid: 86590b00c7ef43ca8737549ec5e12a10, type: 3}
+    paper: {fileID: 2800000, guid: d3f0e7ad589c4c94854283804315feca, type: 3}
+    inks:
+    - {r: 1, g: 0.9803922, b: 0.8941176, a: 1}
+    - {r: 1, g: 0.5568627, b: 0.6705882, a: 1}
+    - {r: 1, g: 0.7529412, b: 0.3882353, a: 1}
+    - {r: 0.4431373, g: 0.9294118, b: 0.7921569, a: 1}
+  - sample: {fileID: 2800000, guid: 44d83cbbbb774c03ab08960cf53ad54d, type: 3}
+    back: {fileID: 2800000, guid: 5700cbd8ef4b4dfe9e5074eed8f7c3a4, type: 3}
+    paper: {fileID: 2800000, guid: 86cb1970f83641409c3b88524856a570, type: 3}
+    inks:
+    - {r: 0.1568627, g: 0.2196078, b: 0.3254902, a: 1}
+    - {r: 0.6509804, g: 0.1411765, b: 0.2588235, a: 1}
+    - {r: 0.5764706, g: 0.2666667, b: 0, a: 1}
+    - {r: 0.0352941, g: 0.3803922, b: 0.3215686, a: 1}
   linen: {fileID: 2800000, guid: 0fbfb7f304b024ae677c0ddc6f5546ad, type: 3}
   portraitPlates: {fileID: 2800000, guid: 45f23e5862c9127b8df22d536a69d0c3, type: 3}
   portraitParts:

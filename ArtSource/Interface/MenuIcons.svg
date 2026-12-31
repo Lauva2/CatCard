@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="128" viewBox="0 0 384 48"
+     fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(2 2)"><path fill="#fff" stroke="none" d="M11 8Q11 3 16 6L37 19Q41 22 37 25L16 38Q11 41 11 36Z"/></g>
+  <g transform="translate(50 2)">
+    <path d="M11 35L3 13Q2 10 5 9L20 4Q23 3 24 6L25 8M13 28L10 12L17 11"/>
+    <rect x="16" y="10" width="22" height="30" rx="3" transform="rotate(10 27 25)"/>
+    <path d="M22 24L32 26M28 20L26 30"/>
+  </g>
+  <g transform="translate(98 2)">
+    <path d="M6 34V9Q6 4 11 4H36Q38 4 38 7V32H11Q6 32 6 36Q6 40 11 40H38M35 32V40M12 5V32"/>
+    <g fill="#fff" stroke="none">
+      <ellipse cx="18.5" cy="17" rx="1.8" ry="2.6"/><ellipse cx="22.5" cy="13" rx="1.8" ry="2.6"/>
+      <ellipse cx="27.5" cy="13" rx="1.8" ry="2.6"/><ellipse cx="31.5" cy="17" rx="1.8" ry="2.6"/>
+      <path d="M25 17C28 17 33 24 30 25Q29 26 25 25Q20 26 19 25C17 23 22 17 25 17Z"/>
+    </g>
+  </g>
+  <g transform="translate(146 2)">
+    <path d="M11 5H33C33 18 31 27 22 27S11 18 11 5ZM32 9H40Q40 20 31 21M12 9H4Q4 20 13 21M22 27V34M16 35H28L31 39H13Z"/>
+    <path stroke="none" fill="#fff" d="M22 9L24 13L29 14L25 17L26 21L22 19L18 21L19 17L15 14L20 13Z"/>
+  </g>
+  <g transform="translate(194 2)"><path d="M22 10Q14 5 3 7V34Q14 32 22 38Q30 32 41 34V7Q30 5 22 10V38M9 14L16 15M9 20L16 21M28 15L35 14M28 21L35 20"/></g>
+  <g transform="translate(242 2)"><path d="M35 21a15.5 15.5 0 1 1-12-13M28 21a8.5 8.5 0 1 1-7-6M19.5 23.5 31 12l.5-5L38 2v5l5 1-6 5-6-1"/></g>
+  <g transform="translate(290 2)"><path d="M25 12V6H6V38H25V32M16 22H40M32 14L40 22L32 30" stroke-width="3.4"/></g>
+  <g transform="translate(336)" stroke="none" fill="#fff"><path d="M24 3C26 17 29 21 40 24C29 27 26 31 24 45C22 31 19 27 8 24C19 21 22 17 24 3Z"/></g>
+</svg>

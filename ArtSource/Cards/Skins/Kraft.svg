@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="510" viewBox="0 0 360 510">
+  <title>Paper flight</title>
+  <defs>
+    <image id="reverse" href="Kraft.png" width="360" height="510"/>
+    <g id="fold">
+      <g transform="translate(6 -3) scale(1.02 1.02)">
+        <path d="M268 41L335 21L308 60L298 51L287 61L287 47Z" fill="#b74928" stroke="#56251b" stroke-width="1.9"/>
+        <path d="M268 41L335 21L287 47Z" fill="#ef8552"/>
+        <path d="M287 48L327 25L295 50L287 61Z" fill="#6b3227"/>
+        <path d="M286 46L335 21L294 50L307 57M296 50L298 51" fill="none" stroke="#53271d" stroke-width="1.2"/>
+        <path d="M269 40L332 20L309 59M278 44L288 43M304 52L313 46M307 55L312 50" stroke="#643b2b" stroke-width=".8" fill="none"/>
+        <path d="M272 41L312 29M301 48L332 24" fill="none" stroke="#ffe8c6" stroke-width="1.1"/>
+      </g>
+      <path d="M325 68C277 108 296 151 324 127C347 107 279 83 315 186Q333 241 312 260" fill="none" stroke="#7c4a2d" stroke-width="1.8" stroke-dasharray="6 5" stroke-linecap="round"/>
+      <path d="M335 91L338 106M329 100L345 97M309 213L309 224M304 219L315 218" stroke="#fff5d7" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M98 12L187 13L259 11M103 16L237 13M346 92L347 246M348 175L346 261" fill="none" stroke="#784126" stroke-width=".9" opacity=".75"/>
+    </g>
+    <g id="paper">
+      <rect width="360" height="510" fill="#ffe0b2"/>
+      <g opacity=".59" transform="translate(-1948 -1283) scale(6.50 6.66)"><use href="#reverse"/></g>
+      <use href="#fold"/><use href="#fold" transform="rotate(180 180 255)"/>
+    </g>
+  </defs>
+  <use href="#reverse"/>
+</svg>

@@ -83,6 +83,33 @@ namespace CatCard
             return move;
         }
 
+        // Both searches score only the new cards of a meld. A change to an
+        // old card's type counts once, and only in a meld with new cards.
+        internal struct MeldScore
+        {
+            public int RunCards, SetCards, Formed;
+            public bool Moved;
+            private int bonus;
+
+            public int Base(int points) =>
+                points + (RunCards > 0 ? TypeBonus : 0) + (SetCards > 0 ? TypeBonus : 0);
+
+            public int Multiplier => 1 + bonus + (Formed >= 2 ? 1 : 0)
+                + (RunCards > 0 && SetCards > 0 ? 1 : 0) + (Moved ? 1 : 0);
+
+            public void Add(bool run, int fresh, bool moved)
+            {
+                if (fresh == 0) return;
+                Moved |= moved;
+                if (run) RunCards = Math.Max(RunCards, fresh);
+                else SetCards = Math.Max(SetCards, fresh);
+                if (fresh < 3) return;
+                Formed++;
+                bonus += fresh - 2;
+                if (!run && fresh == SuitCount) bonus++;
+            }
+        }
+
         private sealed class Solver
         {
             private const int Run = 1, Set = 2;
@@ -182,8 +209,8 @@ namespace CatCard
 
             private void Consider(int mask)
             {
-                int points = 0, changed = 0, runCards = 0, setCards = 0, formed = 0;
-                int mult = 1;
+                int points = 0, changed = 0;
+                var score = new MeldScore();
                 int movedCard = -1;
                 ulong movedMask = 0;
                 foreach (var meld in path)
@@ -193,23 +220,10 @@ namespace CatCard
                     if (meld.Mask == 0) continue;
                     points += meld.Points;
                     if (movedCard < 0) movedCard = meld.MovedCard;
-                    int fresh = Count(meld.Mask);
-                    bool run = IsRun(meld.Group);
-                    if (run) runCards = Math.Max(runCards, fresh);
-                    else setCards = Math.Max(setCards, fresh);
-
-                    // One or two additions only extend the board. Building a
-                    // three-card meld earns +1, then +1 for each extra card.
-                    // Four of a kind uses every suit, earning one extra step.
-                    if (fresh < 3) continue;
-                    formed++;
-                    mult += fresh - 2;
-                    if (!run && fresh == SuitCount) mult++;
+                    score.Add(IsRun(meld.Group), Count(meld.Mask), meld.MovedCard >= 0);
                 }
-                int baseScore = points + (runCards > 0 ? TypeBonus : 0) + (setCards > 0 ? TypeBonus : 0);
-                if (formed >= 2) mult++;
-                if (runCards > 0 && setCards > 0) mult++;
-                if (movedCard >= 0) mult++;
+                int baseScore = score.Base(points);
+                int mult = score.Multiplier;
                 int total = mult * baseScore;
                 if (Moves.TryGetValue(mask, out var prev) &&
                     (prev.Total > total || prev.Total == total &&
@@ -221,7 +235,7 @@ namespace CatCard
                 Moves[mask] = new ScoredPlay
                 {
                     Mask = mask, Groups = groups, Points = points, BaseScore = baseScore, Multiplier = mult,
-                    RunCards = runCards, SetCards = setCards, Formed = formed, MovedCard = movedCard,
+                    RunCards = score.RunCards, SetCards = score.SetCards, Formed = score.Formed, MovedCard = movedCard,
                     MovedMask = movedMask, Changed = changed
                 };
             }

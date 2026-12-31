@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="648" viewBox="0 0 1024 648" stroke-linejoin="round" stroke-linecap="round">
+  <!-- Ink plates at nominal table size. Exported into separate PNGs with album.cjs. -->
+  <defs>
+    <linearGradient id="metal" x2=".36" y2="1">
+      <stop stop-color="#fff1aa"/><stop offset=".24" stop-color="#efac41"/><stop offset=".46" stop-color="#ffe093"/>
+      <stop offset=".7" stop-color="#c17b31"/><stop offset="1" stop-color="#f3cf77"/>
+    </linearGradient>
+    <linearGradient id="cloth" x2=".1" y2="1">
+      <stop stop-color="#fff"/><stop offset=".7" stop-color="#f4ecdc"/><stop offset="1" stop-color="#b2a79d"/>
+    </linearGradient>
+    <linearGradient id="jade" x2=".3" y2="1">
+      <stop stop-color="#1b4348"/><stop offset="1" stop-color="#397768"/>
+    </linearGradient>
+    <linearGradient id="polish" x2=".32" y2="1">
+      <stop stop-color="white" stop-opacity=".18"/><stop offset=".53" stop-color="white" stop-opacity=".04"/>
+      <stop offset=".535" stop-color="white" stop-opacity="0"/><stop offset=".96" stop-color="#27091c" stop-opacity=".14"/>
+    </linearGradient>
+    <path id="spark" d="M0-11 Q1.2-1.2 8 0 Q1.2 1.2 0 11 Q-1.2 1.2-8 0 Q-1.2-1.2 0-11" fill="#ffe291"/>
+    <g id="paw" fill="currentColor">
+      <path d="M-8 5Q0-8 8 5Q15 15 3 12Q0 11-3 12Q-15 15-8 5"/>
+      <ellipse rx="3" ry="4.2" cx="-4" cy="-6"/><ellipse rx="3" ry="4.2" cx="4" cy="-6"/>
+      <ellipse rx="3" ry="4" transform="translate(-11 0) rotate(-27)"/>
+      <ellipse rx="3" ry="4" transform="translate(11 0) rotate(27)"/>
+    </g>
+    <g id="rim">
+      <circle cy="4.7" r="73" fill="#552b16" opacity=".26"/>
+      <circle cy="2.6" r="72" fill="#8d4618" stroke="#663019" stroke-width="3"/>
+      <circle r="72" fill="url(#metal)" stroke="#94511f" stroke-width="1.8"/>
+      <circle r="67.2" fill="none" stroke="#98511d" stroke-width="1.5"/>
+      <circle r="64" fill="none" stroke="#fff2ac" stroke-width="3.5" stroke-dasharray=".4 6.3"/>
+      <circle r="60" stroke="#88431c" stroke-width="2.5" fill="currentColor"/>
+    </g>
+    <g id="shine">
+      <circle r="59" fill="url(#polish)"/>
+      <path d="M-48-27 Q-42-39-31-45 M-25-49 L-23-50" stroke="#fff8d9" opacity=".58" fill="none" stroke-width="3"/>
+      <path d="M28 49Q39 42 44 35" stroke="#ffce76" opacity=".4" fill="none" stroke-width="2"/>
+    </g>
+    <g id="cat" stroke="#512c26" stroke-width="3">
+      <path fill="#fff1cf" d="M-30-2 L-29-28 Q-28-36-22-31 L-9-20 Q0-22 9-20 L23-31 Q30-36 30-27 L31-2 C43 31-42 31-30-2Z"/>
+      <path fill="#ed8362" stroke="none" d="M-24-11L-24-24L-15-17ZM24-11L24-24L15-17Z"/>
+      <path fill="#592f22" d="M-3 2H3L0 5Z"/><path fill="none" d="M0 6Q-4 12-8 7 M0 6Q4 12 8 7"/>
+      <path d="M-38 3L-25 6M-36 13L-24 11M38 3L25 6M36 13L24 11" stroke-width="2.4"/>
+      <path d="M-21 6H-16M21 6H16" stroke="#f17c59" stroke-width="4"/>
+    </g>
+    <g id="awake">
+      <use xlink:href="#cat"/><g fill="#42242a"><ellipse cx="-13" cy="-3" rx="3.6" ry="5"/><ellipse cx="13" cy="-3" rx="3.6" ry="5"/></g>
+    </g>
+    <g id="nap">
+      <use xlink:href="#cat"/><path d="M-20-3Q-14 2-9-3 M20-3Q14 2 9-3" fill="none" stroke="#472222" stroke-width="3.4"/>
+    </g>
+    <g id="card" stroke="#5c2d22" stroke-width="2.6">
+      <rect x="-13" y="-55" width="26" height="42" rx="4" fill="#fff0ce"/>
+      <path d="M0-51L5-44L0-37L-5-44Z" fill="currentColor" stroke="none"/>
+    </g>
+  </defs>
+  <svg id="SealLives" x="0" y="0" width="160" height="160" viewBox="-80 -80 160 160">
+    <use xlink:href="#rim" color="#a93535"/>
+    <path d="M-22 39Q13 48 30 11Q45-26 18-40C-14-57-46-26-30 3C-22 18-6 19 9 13Q3 26-17 23Q-30 20-28 32Z" fill="url(#metal)" stroke="#6a271e" stroke-width="3.5"/>
+    <circle cx="1" cy="-14" r="19.5" fill="#ad3235" stroke="#86321c" stroke-width="2"/>
+    <use xlink:href="#paw" transform="translate(1 -16) scale(.9)" color="#ffecac"/>
+    <use xlink:href="#spark" transform="translate(-43 9)"/><use xlink:href="#spark" transform="translate(36 25)"/>
+    <use xlink:href="#shine"/>
+  </svg>
+  <svg id="SealRoyal" x="160" y="0" width="160" height="160" viewBox="-80 -80 160 160">
+    <use xlink:href="#rim" color="#274369"/>
+    <path d="M-31 36Q0 24 31 36L19 47L0 42L-19 47Z" stroke="#602620" stroke-width="3" fill="#c95047"/>
+    <use xlink:href="#awake" transform="translate(0 14) scale(1.09)"/>
+    <path d="M-21-30L-10-23L0-42L10-23L21-30L16-8Q0-14-16-8Z" fill="url(#metal)" stroke="#692e19" stroke-width="3"/>
+    <g fill="#ffde77"><circle cy="-42" r="4.4"/><circle cx="21" cy="-30" r="4"/><circle cx="-21" cy="-30" r="4"/></g>
+    <path fill="#bd3945" d="M0-29L5-22L0-15L-5-22Z"/>
+    <use xlink:href="#spark" transform="translate(-44 0) scale(.8)"/><use xlink:href="#spark" transform="translate(44 0) scale(.8)"/>
+    <use xlink:href="#shine"/>
+  </svg>
+  <svg id="SealSweep" x="320" y="0" width="160" height="160" viewBox="-80 -80 160 160">
+    <use xlink:href="#rim" color="#147263"/>
+    <g transform="translate(0 2)">
+      <use xlink:href="#card" transform="rotate(-70)" color="#bf3d35"/><use xlink:href="#card" transform="rotate(-50)" color="#31528a"/>
+      <use xlink:href="#card" transform="rotate(-30)" color="#bf3d35"/><use xlink:href="#card" transform="rotate(-10)" color="#31528a"/>
+      <use xlink:href="#card" transform="rotate(10)" color="#bf3d35"/><use xlink:href="#card" transform="rotate(30)" color="#31528a"/>
+      <use xlink:href="#card" transform="rotate(50)" color="#bf3d35"/><use xlink:href="#card" transform="rotate(70)" color="#31528a"/>
+    </g>
+    <path d="M-22 41L-23 14C-26-22-7-23 0-17C17-29 32-3 24 14L24 42Q0 59-22 41Z" fill="#ffc665" stroke="#532725" stroke-width="3"/>
+    <ellipse cy="8" rx="26" ry="28" fill="#fff3d3" stroke="#532725" stroke-width="3"/>
+    <use xlink:href="#paw" color="#e36e54" transform="translate(0 5) scale(1.45)"/>
+    <use xlink:href="#spark" transform="translate(-39 24)"/><use xlink:href="#spark" transform="translate(39 24)"/>
+    <use xlink:href="#shine"/>
+  </svg>
+  <svg id="SealRemodel" x="480" y="0" width="160" height="160" viewBox="-80 -80 160 160">
+    <use xlink:href="#rim" color="#a84a29"/>
+    <path d="M-49 2L-27-10L-46-24L-17-19L-12-48L5-30L18-46L25-19L48-24L35-6L52 5L23 18L13 44L-7 29L-34 40L-30 15Z" fill="#ffc358" stroke="#6f2519" stroke-width="3"/>
+    <path d="M-9-25L-5-14M5-24L4-13M18-26L12-15" stroke="#fff6c3" stroke-width="3"/>
+    <use xlink:href="#awake" transform="translate(-5 6) rotate(-12) scale(.83)"/>
+    <g transform="translate(-27 32) rotate(-26) scale(.7)"><use xlink:href="#card" transform="rotate(-16) translate(0 33)" color="#28796b"/><use xlink:href="#card" transform="rotate(15) translate(16 34)" color="#b63534"/></g>
+    <g transform="translate(24 26) rotate(20) scale(.7)"><use xlink:href="#card" transform="rotate(-13) translate(-6 36)" color="#b63534"/><use xlink:href="#card" transform="rotate(15) translate(14 33)" color="#284877"/></g>
+    <use xlink:href="#shine"/>
+  </svg>
+  <svg id="SealSleep" x="640" y="0" width="160" height="160" viewBox="-80 -80 160 160">
+    <use xlink:href="#rim" color="#44375c"/>
+    <path d="M-5-47C-68-35-58 64 18 42Q46 33 48 4C21 37-33-11-5-47Z" fill="url(#metal)" stroke="#512729" stroke-width="3"/>
+    <use xlink:href="#nap" transform="translate(0 15) rotate(8) scale(.94)"/>
+    <path d="M11-22L21-24L12-11L24-13M22-40L36-42L26-27L40-29" stroke="#fff1bc" fill="none" stroke-width="4"/>
+    <use xlink:href="#spark" transform="translate(-4 -31) scale(.6)"/><use xlink:href="#spark" transform="translate(-40 22) scale(.55)"/>
+    <use xlink:href="#shine"/>
+  </svg>
+  <svg id="SealWaiting" x="800" y="0" width="160" height="160" viewBox="-80 -80 160 160">
+    <circle r="70" stroke="#b88751" stroke-dasharray="5 6" stroke-width="2.6" fill="#b27a3a" fill-opacity=".09"/>
+    <circle r="59" fill="none" stroke="#cb9d68" stroke-width="1.6"/>
+    <use xlink:href="#paw" transform="translate(0 -3) scale(2.7)" color="#bc905c"/>
+  </svg>
+  <svg id="AlbumTab" x="0" y="180" width="178" height="80" viewBox="0 0 178 80">
+    <rect x="4" y="5" width="170" height="74" rx="15" fill="#3a2113" opacity=".65"/>
+    <rect x="4" y="1" width="170" height="76" rx="15" fill="url(#cloth)" stroke="#b78559" stroke-width="2.8"/>
+    <rect x="10" y="7" width="158" height="67" rx="11" stroke-dasharray="4 3" stroke="#ffffdf" opacity=".56" stroke-width="1.6" fill="none"/>
+  </svg>
+  <svg id="AlbumCameo" x="0" y="266" width="362" height="328" viewBox="-181 -164 362 328">
+    <circle cy="4" r="153" fill="#8e532a" opacity=".22"/>
+    <circle r="153" fill="url(#metal)" stroke="#8a4a24" stroke-width="2"/>
+    <circle r="147" fill="url(#jade)" stroke="#754929" stroke-width="2"/>
+    <circle r="141" fill="none" stroke="#f7d987" stroke-dasharray="0 6.3" stroke-width="2.5"/>
+    <circle r="134" fill="none" stroke="#e5bb76" stroke-width="1"/>
+    <g stroke="#c4bc83" stroke-width="1.8" opacity=".35" fill="none">
+      <path d="M0-131V131M-131 0H131M-92-92L92 92M-92 92L92-92M-50-121L50 121M50-121L-50 121M-121-50L121 50M-121 50L121-50"/>
+    </g>
+    <use xlink:href="#spark" transform="translate(113 37)"/>
+    <use xlink:href="#spark" transform="translate(103 -45) scale(1.5)"/>
+    <use xlink:href="#spark" transform="translate(-109 23) scale(1.6)"/>
+    <use xlink:href="#spark" transform="translate(-100 -62)"/>
+    <g stroke="#985223" stroke-width="1.6">
+      <use xlink:href="#spark" transform="translate(-156 0) scale(2)"/>
+      <use xlink:href="#spark" transform="translate(156 0) scale(2)"/>
+    </g>
+  </svg>
+  <svg id="AlbumRule" x="216" y="180" width="500" height="24" viewBox="-250 -12 500 24">
+    <path fill="#bc7933" d="M-248 0L-16-1.5L-16 1.5ZM248 0L16-1.5L16 1.5Z"/>
+    <use xlink:href="#paw" color="#ab672f" transform="translate(0 -1) scale(.78)"/>
+  </svg>
+  <svg id="AlbumMark" x="749" y="180" width="46" height="46" viewBox="-23 -23 46 46">
+    <circle r="19" fill="#1b554e" stroke="#9a6831" stroke-width="2"/>
+    <circle r="15.4" fill="none" stroke="#dbb269"/>
+    <path d="M-8 0L-2 6L9-6" stroke="#fff0b6" stroke-width="4" fill="none"/>
+  </svg>
+  <svg id="AlbumRing" x="814" y="180" width="46" height="46" viewBox="-23 -23 46 46">
+    <circle r="15.6" fill="#f7e7c9" stroke="#986335" stroke-width="2"/>
+    <circle cy="1.2" r="13.4" fill="none" stroke="#d8bb8f" stroke-width="1.8"/>
+  </svg>
+  <svg id="AlbumTicket" x="380" y="308" width="312" height="92" viewBox="0 0 312 92">
+    <rect x="10" y="9" width="298" height="79" rx="18" fill="#412213" opacity=".48"/>
+    <rect x="7" y="4" width="298" height="79" rx="18" fill="url(#jade)" stroke="url(#metal)" stroke-width="3"/>
+    <rect x="13" y="10" width="286" height="67" rx="14" fill="none" stroke="#edc07a" stroke-dasharray="4 4"/>
+    <use xlink:href="#spark" transform="translate(271 42)"/>
+  </svg>
+  <svg id="AlbumReplay" x="898" y="180" width="52" height="52" viewBox="-26 -26 52 52">
+    <circle r="23" fill="#155549" stroke="url(#metal)" stroke-width="3"/>
+    <path fill="#ffe7a1" d="M-7-10 Q-7-14-4-12L12-2Q15 0 12 2L-4 12Q-7 14-7 10Z"/>
+  </svg>
+  <svg id="AlbumRank" x="760" y="290" width="100" height="105" viewBox="-50 -52 100 105">
+    <rect x="-44" y="-43" width="88" height="94" rx="12" fill="#392113" opacity=".32"/>
+    <rect x="-45" y="-49" width="90" height="94" rx="12" fill="#fff8e3" stroke="#b87d44" stroke-width="2"/>
+    <rect x="-40" y="-44" width="80" height="84" rx="9" fill="none" stroke="#e0bb7c" stroke-width="1.5"/>
+    <use xlink:href="#paw" color="#c7974a" transform="translate(-27 -29) scale(.52)"/>
+    <use xlink:href="#paw" color="#c7974a" transform="translate(27 25) rotate(180) scale(.52)"/>
+  </svg>
+  <svg id="AlbumShadow" x="390" y="403" width="128" height="180" viewBox="0 0 128 180">
+    <g fill="#411c0e" opacity=".36">
+      <rect x="1" y="4" width="126" height="175" rx="10" opacity=".18"/>
+      <rect x="4" y="4" width="120" height="173" rx="9" opacity=".36"/>
+      <rect x="6" y="4" width="116" height="171" rx="8" opacity=".48"/>
+    </g>
+  </svg>
+  <svg id="AlbumRibbon" x="551" y="450" width="284" height="64" viewBox="0 0 284 64">
+    <path d="M5 16H279L263 36L279 56H5L21 36Z" fill="#983d2d" stroke="#702f24" stroke-width="2"/>
+    <path d="M36 40L56 58V34H228V58L248 40Z" fill="#642c1f"/>
+    <path d="M36 5H248V48H36Z" fill="#b95436" stroke="#81321e" stroke-width="2"/>
+    <path d="M41 10H243 M41 43H243" stroke="#fbd38b" stroke-dasharray="5 3" stroke-width="1.5"/>
+  </svg>
+  <svg id="AlbumMask" x="864" y="420" width="144" height="204" viewBox="0 0 144 204">
+    <rect width="144" height="204" rx="9" fill="white"/>
+  </svg>
+</svg>

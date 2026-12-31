@@ -8,7 +8,7 @@ namespace CatCard.UI
 {
     public sealed class ResultUI : UIBase, IPointerClickHandler
     {
-        public Button again, menu;
+        public Button again, menu, replay, replayBest;
         public TMP_Text title, stageName, score, target, againText;
         public TMP_Text bestHand, bestPoints, bestMultiplier, remaining;
         public CanvasGroup card;
@@ -16,6 +16,8 @@ namespace CatCard.UI
 
         protected override void OnCreate()
         {
+            replay.onClick.AddListener(() => Game.ReplayResult(false));
+            replayBest.onClick.AddListener(() => Game.ReplayResult(true));
             again.onClick.AddListener(Game.Next);
             menu.onClick.AddListener(Game.ReturnToMenu);
         }
@@ -30,6 +32,12 @@ namespace CatCard.UI
             title.text = !passed ? "未过关" : finished ? "全部通关" : "顺利过关";
             score.text = r.Score.ToString();
             target.text = r.Target.ToString();
+            replay.interactable = Game.Progress.Replays.Latest != null;
+            replayBest.gameObject.SetActive(scored && replay.interactable);
+            Connect(menu, again, replay);
+            Connect(replay, menu, again);
+            Connect(again, replay, menu);
+            Connect(replayBest, menu, again);
             bestHand.text = r.BestCombination;
             bestPoints.text = scored ? r.BestScore + " 分" : "暂无";
             bestMultiplier.text = scored ? "× " + r.BestMultiplier : "暂无";
@@ -42,6 +50,18 @@ namespace CatCard.UI
             // The same buttons are reused each round. Block keyboard submit as well as clicks in flight.
             card.interactable = card.blocksRaycasts = false;
             StartCoroutine(Land(passed, finished));
+        }
+
+        private void Connect(Button button, Button left, Button right)
+        {
+            button.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnLeft = left,
+                selectOnRight = right,
+                selectOnUp = button != replayBest && replayBest.isActiveAndEnabled ? replayBest : null,
+                selectOnDown = button == replayBest ? replay : null
+            };
         }
 
         private IEnumerator Land(bool passed, bool finished)

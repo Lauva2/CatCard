@@ -16,12 +16,18 @@ namespace CatCard
         [SerializeField] private bool started, hasRound;
         [SerializeField] private int lastOpening = -1;
         [SerializeField] private RoundSave checkpoint;
+        [SerializeField] private ReplayBook replays;
+        [SerializeField] private CollectionProgress collection;
+        internal ReplayBook Replays => replays ??= new ReplayBook();
+        internal CollectionProgress Collection => collection ??= new CollectionProgress();
         public int[] Order;
         public HandSort Sorting;
         public int BestStage, BestHand, BestFactor;
         public int Plays, Runs, Sets, Multiple, Dual, Regroups;
         public int Music = 100, Effects = 100;
         public bool Muted;
+        public string CompanionId;
+        public bool AlternatePortrait;
 
         [NonSerialized] private bool recovered;
         internal bool CanContinue => hasRound;
@@ -35,8 +41,9 @@ namespace CatCard
             return hasRound && RummyRound.TryRestore(checkpoint, out round);
         }
 
-        internal void RecordPlay(RummyRound round)
+        internal int RecordPlay(RummyRound round, IReadOnlyList<int> oldHand)
         {
+            if (round.IsPractice || round.LastPlay == null) return 0;
             var play = round.LastPlay;
             BestStage = Math.Max(BestStage, round.Score);
             BestHand = Math.Max(BestHand, play.Total);
@@ -47,10 +54,13 @@ namespace CatCard
             if (play.Formed > 1) Multiple++;
             if (play.Dual) Dual++;
             if (play.Moved) Regroups++;
+            return Collection.Record(round, oldHand);
         }
 
         internal void Remember(RummyRound round, IReadOnlyList<int> order, HandSort sorting)
         {
+            if (round.IsPractice) return;
+            Replays.Remember(round, order, sorting);
             started = true;
             lastOpening = round.OpeningSeed;
             hasRound = round.Status != RoundStatus.Passed || round.Stage < RummyRound.Locations.Length - 1;
@@ -68,6 +78,8 @@ namespace CatCard
                 var data = JsonUtility.FromJson<PlayerProgress>(File.ReadAllText(file));
                 if (data == null || data.version != Version ||
                     (data.hasRound && !data.TryContinue(out _))) return null;
+                data.Replays.Restore(data.hasRound ? data.checkpoint : null, data.Order, data.Sorting);
+                data.Collection.Restore();
                 data.Music = Mathf.Clamp(data.Music, 0, 100);
                 data.Effects = Mathf.Clamp(data.Effects, 0, 100);
                 return data;

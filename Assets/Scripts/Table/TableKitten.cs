@@ -19,6 +19,9 @@ namespace CatCard
         private Quaternion restTilt;
         private Vector2 target, look, lastPointer;
         private float lastLook, touched = -10, space, retreat, sleep;
+        private float wakeAt;
+        internal int SleepingPets { get; private set; }
+        internal void EndStrokes() => SleepingPets = 0;
 
         internal void Bind()
         {
@@ -38,6 +41,9 @@ namespace CatCard
             if ((pointer - lastPointer).sqrMagnitude < 16) return;
             lastPointer = pointer;
             target = Vector2.ClampMagnitude(new Vector2((pointer.x + 320) / 750, (pointer.y + 110) / 450), 1);
+            // Give the pointer time to reach the sleeping kitten. A stroke
+            // keeps it dozing, but moving around the table wakes it shortly.
+            if (sleep > .64f && wakeAt <= 0) wakeAt = age + 1.6f;
             lastLook = age;
         }
 
@@ -64,6 +70,13 @@ namespace CatCard
         {
             // Allow the paw to turn back over before starting another wave.
             if (age - touched < .82f) return false;
+            if (eyes[0].sprite == asleep)
+            {
+                SleepingPets++;
+                // The tenth stroke brings a little yawn before the eyes open.
+                wakeAt = age + (SleepingPets == 10 ? .44f : 3.5f);
+            }
+            else SleepingPets = 0;
             lastLook = touched = age;
             target = Vector2.zero;
             return true;
@@ -79,8 +92,14 @@ namespace CatCard
             float pet = time - touched;
             float awake = Ease(reaction / .48f);
             float alert = table.Attention * Mathf.Clamp01(movement);
-            sleep = Mathf.Lerp(sleep, Ease((idle - 13) / 1.15f) * awake * (1 - alert), 1 - Mathf.Exp(-dt * 12));
+            float resting = time < wakeAt ? 1 : Ease((idle - 13) / 1.15f);
+            sleep = Mathf.Lerp(sleep, resting * awake * (1 - alert), 1 - Mathf.Exp(-dt * 12));
             float nap = sleep * Mathf.Clamp01(movement);
+            if (nap <= .64f)
+            {
+                SleepingPets = 0;
+                wakeAt = 0;
+            }
             float nod = Hold(reaction, .14f, .18f, .39f) * movement;
             float petting = Hold(pet, .19f, .52f, .34f) * Mathf.Clamp01(movement);
             float breath = Mathf.Lerp(Mathf.Sin(time * 2.45f), Mathf.Sin(time * 1.97f), nap) * movement;
@@ -122,6 +141,7 @@ namespace CatCard
             }
 
             mouth.sprite = nap > .64f ? doze : pet > .075f && pet < .39f && petting > .1f ? meow : smile;
+            if (SleepingPets == 10 && pet > .07f) mouth.sprite = meow;
             // The paw turns edge-on as it lifts, then opens to reveal the pads.
             float win = table.WinTime;
             float raise = Hold(win, .13f, .16f, .085f);

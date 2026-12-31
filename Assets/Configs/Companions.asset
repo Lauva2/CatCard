@@ -1,0 +1,474 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00932cbcd1c84fef87895fdca4b80c44, type: 3}
+  m_Name: Companions
+  m_EditorClassIdentifier:
+  companions:
+  - id: "C01"
+    displayName: "饭团"
+    appearance: "橘白虎斑"
+    description: "红格纹披肩下挂着一枚金铃。一只白爪举起铜框放大镜，蜜糖色的眼睛凑近镜片找牌。"
+    alternateDescription: "蜜糖色眼睛，橘纹沿着圆脸往两侧展开。红披肩下挂着一枚金铃。"
+    portrait: {fileID: 2800000, guid: afac8d9604af4a59b98b1c5aaf0b66b0, type: 3}
+    alternatePortrait: {fileID: 2800000, guid: be3a9e63aec24f06b54e8234d64a624a, type: 3}
+    useAlternatePortrait: 0
+    playStyle: "找牌流"
+    passiveId: "P08"
+    activeId: "A01"
+  - id: "C02"
+    displayName: "利奥利"
+    appearance: "黑白德文"
+    description: "大耳向两侧张开，额头垂下一条细白鼻线。黑缎带系在一侧，露出卷曲的白胸毛。"
+    portrait: {fileID: 2800000, guid: 45da40e0caa3450ea4b6a0fce50487a8, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: ""
+    passiveId: ""
+    activeId: ""
+  - id: "C03"
+    displayName: "糯米"
+    appearance: "凯米尔色缅因"
+    description: "耳尖有两簇长毛，浅金色鬃毛向两边铺开。小红宝石头冠和绣金披风相呼应。"
+    portrait: {fileID: 2800000, guid: 7d93c1ba15404326aa4742fd1e5305e9, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: ""
+    passiveId: ""
+    activeId: ""
+  - id: "C04"
+    displayName: "奥利奥"
+    appearance: "暹罗"
+    description: "修长的面部轮廓衬着深色面罩，蓝眼睛和王冠上的蓝宝石同色。"
+    portrait: {fileID: 2800000, guid: ce9bc4c3dfb54baa9d66216aab9ec2f1, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: ""
+    passiveId: ""
+    activeId: ""
+  - id: "C05"
+    displayName: "乌梅"
+    appearance: "纯黑短毛"
+    description: "金眼黑猫，紫色小礼帽和月牙扣相配。收起下巴，专心端详爪间的三张牌。"
+    alternateDescription: "窄脸、竖耳，黑毛在眼周透出一层紫灰色。金色月牙扣在梅紫披肩上。"
+    portrait: {fileID: 2800000, guid: 4f9fa5e5c9794d9bbd524e9cf095aaa5, type: 3}
+    alternatePortrait: {fileID: 2800000, guid: 5ed2f3c04fc44f9886e7502486edaf19, type: 3}
+    useAlternatePortrait: 0
+    playStyle: "重组流"
+    passiveId: "P03"
+    activeId: "A04"
+  - id: "C06"
+    displayName: "花卷"
+    appearance: "三花"
+    description: "黑耳和橘耳一边一只。穿着粉格围裙，眨着眼睛把补丁布鱼抱在怀里。"
+    alternateDescription: "一边是橘耳，一边是黑耳。歪头露出蓬松的白下巴，领子边上别着一朵小花。"
+    portrait: {fileID: 2800000, guid: 16d26bee01de45a1b8bea7a03ddb0334, type: 3}
+    alternatePortrait: {fileID: 2800000, guid: f31520c0d50c4668ad88372cdb01313b, type: 3}
+    useAlternatePortrait: 0
+    playStyle: "玩具流"
+    passiveId: "P09"
+    activeId: "A10"
+  - id: "C07"
+    displayName: "麦穗"
+    appearance: "棕色狸花"
+    description: "棕色条纹顺着前腿延伸。戴上别着麦穗的草帽，抬爪扶了扶帽檐。"
+    alternateDescription: "利落的侧脸和带纹的前腿显得轻快。橄榄绿眼睛，苔绿色斗篷配麦穗扣。"
+    portrait: {fileID: 2800000, guid: c872b8079c9e4e058c4747d06d51635c, type: 3}
+    alternatePortrait: {fileID: 2800000, guid: 18e8d778de76467b911b662d2c656ecd, type: 3}
+    useAlternatePortrait: 0
+    playStyle: "长顺流"
+    passiveId: "P01"
+    activeId: "A06"
+  - id: "C08"
+    displayName: "芝麻"
+    appearance: "黑白花猫"
+    description: "一边黑眼圈，鼻尖旁有颗小黑点。藏蓝水手领系着黄丝巾，两爪搭在救生圈上，歪头往上望。"
+    alternateDescription: "一只眼有黑眼罩，另一侧鼻边有颗小黑点。吐出一点舌尖，系着明黄色水手巾。"
+    portrait: {fileID: 2800000, guid: 5a3b0bbcd7c8494890b340e96316c5d3, type: 3}
+    alternatePortrait: {fileID: 2800000, guid: 43442c8c2f97452780e75f1233e00c2f, type: 3}
+    useAlternatePortrait: 0
+    playStyle: "同点流"
+    passiveId: "P02"
+    activeId: "A03"
+  - id: "C09"
+    displayName: "米粒"
+    appearance: "银灰虎斑加白"
+    description: "银灰额纹分列白鼻梁两侧，鼻尖粉红。歪头看着你，青绿披肩上别着一颗米粒形的珍珠。"
+    alternateDescription: "米粒把两只白爪并在一起，贴近桌面趴好。肩膀提到脸颊下方，白下巴挨着珍珠扣。"
+    portrait: {fileID: 2800000, guid: cbc82c75296a48ecaa59bd82c528dd5f, type: 3}
+    alternatePortrait: {fileID: 2800000, guid: b83380598c5c49beb2c8099f4630e637, type: 3}
+    useAlternatePortrait: 0
+    playStyle: ""
+    passiveId: ""
+    activeId: ""
+  - id: "C10"
+    displayName: "蓝莓"
+    appearance: "英国短毛猫"
+    description: "蓝灰短毛，圆脸铜眼。两爪交叠，芥黄色背心上别着一枚金怀表。"
+    portrait: {fileID: 2800000, guid: 79f4c5923e5a4b4ab76aee9d018609c8, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: "经济流"
+    passiveId: "P11"
+    activeId: "A11"
+  - id: "C11"
+    displayName: "云朵"
+    appearance: "海双色布偶"
+    description: "蓝眼睛，白色倒 V 形面纹。抬爪打招呼，蓝丝带下垂着一颗小金星。"
+    portrait: {fileID: 2800000, guid: ab72dd5474604122bdbebdfa2d2d41bd, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: "大牌爆发流"
+    passiveId: "P05"
+    activeId: "A08"
+  - id: "C12"
+    displayName: "琥珀"
+    appearance: "孟加拉豹猫"
+    description: "两色玫瑰斑沿着肩背展开。系着绿领巾，压低身子，一爪按住滚走的红线球。"
+    portrait: {fileID: 2800000, guid: 3817a083bace4e72883bd043e85b700b, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: "双牌型流"
+    passiveId: "P04"
+    activeId: "A02"
+  - id: "C13"
+    displayName: "榛子"
+    appearance: "阿比西尼亚猫"
+    description: "大耳尖脸，棕红色短毛。戴着墨绿邮差帽，一边回头，一边护住邮包里的火漆信。"
+    portrait: {fileID: 2800000, guid: f6ceb2249eb447dc854e3d0e088901dd, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: "成长流"
+    passiveId: "P12"
+    activeId: "A09"
+  - id: "C14"
+    displayName: "雪饼"
+    appearance: "白色波斯猫"
+    description: "圆脸短鼻，白色长毛蓬成一团。戴着紫色星星睡帽，闭眼趴在红丝绒靠垫上。"
+    portrait: {fileID: 2800000, guid: 8c65e073bc3842ea9626b2303eef1fb6, type: 3}
+    alternatePortrait: {fileID: 0}
+    useAlternatePortrait: 0
+    playStyle: "小点流"
+    passiveId: "P06"
+    activeId: "A05"
+  skills:
+  - id: "P01"
+    displayName: "织围巾"
+    category: "接顺子"
+    effect: 1
+    timing: 0
+    uses: 1
+    description: "有新牌的顺子中，每张旧牌给本手加 {amount} 点基础分。所有顺子合计最多加 {cap} 点。"
+    notes: "同一条顺子两端都接牌，旧牌仍各数一次。旧牌的强化不会因此重触发。"
+    amount: 6
+    threshold: 0
+    cap: 36
+    cost: 0
+    factor: 0
+  - id: "P02"
+    displayName: "三声呼噜"
+    category: "同点组"
+    effect: 2
+    timing: 1
+    uses: 1
+    description: "同一组里一次打出至少 {threshold} 张新的同点牌，返还 {amount} 次出牌。"
+    notes: "先扣本次出牌，再返还，最后判断能否继续出牌。同一手满足多次条件也只触发一次。"
+    amount: 1
+    threshold: 3
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "P03"
+    displayName: "铃铛搬家"
+    category: "重组"
+    effect: 3
+    timing: 0
+    uses: 1
+    description: "旧牌从顺子转进含新牌的同点组，或反过来，本手倍率额外 +{amount}。"
+    notes: "在两条顺子间挪牌不算重组。多张旧牌同时换牌型也只触发一次。"
+    amount: 2
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "P04"
+    displayName: "两头忙"
+    category: "双牌型"
+    effect: 4
+    timing: 0
+    uses: 1
+    description: "这一手同时给顺子和同点组加入新牌，基础分 +{amount}。"
+    notes: "两类牌型至少各有一张新牌，沿用现有双牌型判定。"
+    amount: 20
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "P05"
+    displayName: "谁戴王冠"
+    category: "大点数"
+    effect: 5
+    timing: 0
+    uses: 1
+    description: "出牌前，整手里点数最高的牌都戴上王冠。每打出一张戴冠牌，基础分 +{amount}。"
+    notes: "A 最小，K 最大。最高点数并列都算。只看牌阶，重复计分不重复发奖。"
+    amount: 15
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "P06"
+    displayName: "小小脚印"
+    category: "小点数"
+    effect: 6
+    timing: 0
+    uses: 1
+    description: "每打出一张点数不超过 {threshold} 的新牌，基础分 +{amount}。每手最多加 {cap} 点。"
+    notes: "A 算 1 点。按临时改点后的点数判定，每张实体牌只数一次。"
+    amount: 8
+    threshold: 5
+    cap: 32
+    cost: 0
+    factor: 0
+  - id: "P07"
+    displayName: "多藏一张"
+    category: "手牌"
+    effect: 7
+    timing: 3
+    uses: 1
+    description: "手牌上限 +{amount}。起手和出牌后的补牌都按新上限执行。"
+    notes: "在初始牌组的手牌上限上增加。牌堆不足就只摸余下的牌。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "P08"
+    displayName: "再挠一下"
+    category: "换牌"
+    effect: 8
+    timing: 5
+    uses: 1
+    description: "普通换牌次数 +{amount}，每次仍能换 1 到 3 张。"
+    notes: "先计算初始牌组与事件带来的变化，再加上技能提供的次数。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "P09"
+    displayName: "挤一挤"
+    category: "重复玩具"
+    effect: 9
+    timing: 3
+    uses: 1
+    description: "每对同名玩具只占 1 格，各自照常触发。最多省 {cap} 格。"
+    notes: "临时玩具不参与。卖出后根据剩余的同名玩具对数重算占用，不改变触发顺序。"
+    amount: 0
+    threshold: 0
+    cap: 1
+    cost: 0
+    factor: 0
+  - id: "P10"
+    displayName: "借来玩玩"
+    category: "临时玩具"
+    effect: 10
+    timing: 4
+    uses: 1
+    description: "随机借 {amount} 件普通玩具，不占格。过关或跳关后归还。"
+    notes: "选择是否跳关前就能看到。重试保留同一件，不能卖、复制或永久保留。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "P11"
+    displayName: "存鱼罐"
+    category: "攒钱"
+    effect: 11
+    timing: 6
+    uses: 1
+    description: "每剩 1 次普通换牌，多拿 {amount} 条小鱼干。每关最多拿 {cap} 条。"
+    notes: "利息计算完再发。跳关和失败不给，技能自带的免费换牌不算剩余次数。"
+    amount: 1
+    threshold: 0
+    cap: 3
+    cost: 0
+    factor: 0
+  - id: "P12"
+    displayName: "越玩越熟"
+    category: "成长"
+    effect: 12
+    timing: 1
+    uses: 1
+    description: "一手打出至少 {threshold} 张新牌，从下一手起，本局每手基础分 +{amount}。最多累积到 +{cap}。"
+    notes: "这一手过关也能成长。失败回到本次挑战前的成长值，进入无尽模式保留，开新局清零。"
+    amount: 3
+    threshold: 4
+    cap: 30
+    cost: 0
+    factor: 0
+  - id: "A01"
+    displayName: "先闻一闻"
+    category: "找牌"
+    effect: 101
+    timing: 1
+    uses: 1
+    description: "翻开牌堆顶 {amount} 张，最多选 {cap} 张与手牌交换，其余沉底。可以全放弃。"
+    notes: "翻牌即消耗技能，牌堆不足 {amount} 张就全翻。未选牌按原顺序沉底，再放换出的手牌。"
+    amount: 3
+    threshold: 0
+    cap: 1
+    cost: 0
+    factor: 0
+  - id: "A02"
+    displayName: "打个滚"
+    category: "换牌"
+    effect: 102
+    timing: 1
+    uses: 1
+    description: "一次免费换掉 1 到 {amount} 张手牌，按牌堆顺序补回相同张数。"
+    notes: "换牌数量不能超过余牌数。换出牌按普通换牌规则沉底。"
+    amount: 5
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A03"
+    displayName: "找个伴"
+    category: "找同点"
+    effect: 103
+    timing: 1
+    uses: 1
+    description: "指定一张手牌，用另一张手牌换来牌堆中最靠前的同点牌。"
+    notes: "指定的牌留在手里。换出的牌沉底，原牌堆其余牌顺序不变。若没有同点牌则不能发动。"
+    amount: 0
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A04"
+    displayName: "染爪子"
+    category: "改花色"
+    effect: 104
+    timing: 1
+    uses: 1
+    description: "选 {amount} 张手牌，改成另一种花色，持续到本关结束。"
+    notes: "只改所选实体牌，保留所有强化。进入牌桌后继续生效，仍需满足组牌规则。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A05"
+    displayName: "拨一格"
+    category: "改点数"
+    effect: 105
+    timing: 1
+    uses: 1
+    description: "让 1 张手牌的点数升或降 {amount} 级，持续到本关结束。A 和 K 不能绕回。"
+    notes: "新牌阶同时参与组牌、牌面计分和最高牌判断。不改变材质、印记和牌面处理。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A06"
+    displayName: "拉长线"
+    category: "长顺子"
+    effect: 106
+    timing: 1
+    uses: 1
+    description: "选本手一条含新牌的顺子。按最终长度，每张牌给本手加 {amount} 点基础分，最多加 {cap} 点。"
+    notes: "只加基础分，旧牌不触发单牌效果。切换排法后，若原顺子改变，需要重新指定。"
+    amount: 5
+    threshold: 0
+    cap: 40
+    cost: 0
+    factor: 0
+  - id: "A07"
+    displayName: "再拍一下"
+    category: "重复计分"
+    effect: 107
+    timing: 1
+    uses: 1
+    description: "指定本手打出的 1 张新牌，额外计分 {amount} 次，并触发它的计分强化。"
+    notes: "牌面分与黄金、星空等计分效果能再触发。猫爪印和本技能不会递归触发，牌型奖励不重复。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A08"
+    displayName: "蓄力一扑"
+    category: "爆发"
+    effect: 108
+    timing: 1
+    uses: 1
+    description: "花 {cost} 次普通换牌，让这一手的最终倍率 ×{factor}。"
+    notes: "需有剩余普通换牌次数。确认出牌才扣费，支付本身不算换过牌。"
+    amount: 0
+    threshold: 0
+    cap: 0
+    cost: 1
+    factor: 1.5
+  - id: "A09"
+    displayName: "临时特训"
+    category: "牌型升级"
+    effect: 109
+    timing: 1
+    uses: 1
+    description: "在顺子与同点组中选一种，本关内该牌型临时升 {amount} 级。"
+    notes: "从发动后开始生效，沿用该牌型升级规则。达到等级上限时不能再选，过关不保留临时等级。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A10"
+    displayName: "留在爪下"
+    category: "商店"
+    effect: 110
+    timing: 2
+    uses: 1
+    description: "保留货架上的 {amount} 件普通商品，免费刷新其余普通商品。"
+    notes: "保留商品价格不变，不影响卡包和常驻升级。付费刷新价格不涨，也不消耗其他免费刷新。"
+    amount: 1
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A11"
+    displayName: "扒开看看"
+    category: "开卡包"
+    effect: 111
+    timing: 2
+    uses: 1
+    description: "打开一个卡包时，额外展示 {amount} 个选项，可领取的数量不变。"
+    notes: "购买前选择使用，增加的是展示数量。候选不足就全部展示。"
+    amount: 2
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0
+  - id: "A12"
+    displayName: "偷吃一口"
+    category: "零食"
+    effect: 112
+    timing: 1
+    uses: 1
+    description: "翻出 {amount} 份随机普通零食，选 1 份立即使用，不占零食格。"
+    notes: "揭示就消耗机会。仅从当前可用的普通零食中抽取，可以放弃。没有可用零食时不能发动。"
+    amount: 2
+    threshold: 0
+    cap: 0
+    cost: 0
+    factor: 0

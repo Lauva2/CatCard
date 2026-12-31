@@ -30,6 +30,7 @@ namespace CatCard
         [SerializeField] private MeshRenderer gleam;
         private int gleamEdge;
         private static readonly int Face = Shader.PropertyToID("_Face");
+        private static readonly int Back = Shader.PropertyToID("_Back");
         private static readonly int Selected = Shader.PropertyToID("_Selected");
         private static readonly int Link = Shader.PropertyToID("_Link");
         private static readonly int Aim = Shader.PropertyToID("_Aim");
@@ -57,6 +58,7 @@ namespace CatCard
         private float slideAge = SlideDuration, press, pressSide, kick;
         private ScoreMotion scoreMotion;
         private CourtMotion portrait;
+        private CardSkin faceStyle;
         private float lastShade, lastAim;
         internal bool Sliding => slideAge < SlideDuration;
         private bool atRest, lastChosen, lastLinked, recoiling;
@@ -79,15 +81,22 @@ namespace CatCard
             shadowProps = new MaterialPropertyBlock();
         }
 
-        internal void BindPrint(CardDeck deck)
+        internal void BindPrint(CardDeck deck, int front = 0, int back = 0)
         {
+            faceStyle = deck.Skin(front);
+            faceStyle.Apply(paperProps, cardId);
+            var reverse = deck.SkinBack(back);
+            if (reverse) paperProps.SetTexture(Back, reverse);
             paperProps.SetTexture(Linen, deck.Linen);
             int rank = RummyRules.Rank(cardId);
-            if (rank < 11) return;
-            portrait = new CourtMotion(rank);
-            paperProps.SetTexture(Plates, deck.Plates);
-            paperProps.SetTexture(Parts, deck.Parts(rank));
-            paperProps.SetFloat(Suit, RummyRules.Suit(cardId));
+            if (rank >= 11 && !portrait.Printed && body.sharedMaterial != deck.PreviewPaper)
+            {
+                portrait = new CourtMotion(rank);
+                paperProps.SetTexture(Plates, deck.Plates);
+                paperProps.SetTexture(Parts, deck.Parts(rank));
+                paperProps.SetFloat(Suit, RummyRules.Suit(cardId));
+            }
+            body.SetPropertyBlock(paperProps);
         }
 
         internal void ReactToScore() => portrait.Score();
@@ -144,6 +153,8 @@ namespace CatCard
             body.sharedMaterial = paper;
             body.sortingOrder = ghost ? -1 : 0;
             paperProps.SetTexture(Face, original.body.sharedMaterial.GetTexture(Face));
+            faceStyle = original.faceStyle;
+            faceStyle.Apply(paperProps, cardId);
             paperProps.SetFloat(Ghost, ghost ? 0 : -1);
             paperProps.SetFloat(Missing, missing ? 1 : 0);
             if (ghost)

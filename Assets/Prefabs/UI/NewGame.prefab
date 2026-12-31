@@ -847,6 +847,9 @@ MonoBehaviour:
   cancel: {fileID: 558282736502098020}
   confirm: {fileID: 7652028889818366770}
   savedStage: {fileID: 3549672707761860275}
+  title: {fileID: 1941770038917996219}
+  warning: {fileID: 52898769869914039}
+  confirmText: {fileID: 1460737371100912966}
 --- !u!1 &7573655770542248700
 GameObject:
   m_ObjectHideFlags: 0

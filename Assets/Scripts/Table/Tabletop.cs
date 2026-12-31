@@ -85,9 +85,15 @@ namespace CatCard
         // updates the light and gaze without replaying the winning gesture.
         internal void SetProgress(int score, int target, bool celebrate)
         {
+            if (visitor) visitor.EndStrokes();
             progress = target > 0 ? Mathf.Clamp01((float)score / target) : 0;
             attentionGoal = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.67f, .92f, progress));
             wonAt = celebrate && animate ? age : -10;
+        }
+
+        internal void CheckStroke(Ray ray)
+        {
+            if (visitor && visitor.SleepingPets > 0 && !visitor.Hit(ray)) visitor.EndStrokes();
         }
 
         public void Watch(Vector2 pointer, float clearance)
@@ -96,10 +102,14 @@ namespace CatCard
                 visitor.Watch(pointer, clearance, age);
         }
 
-        public bool TryTap(Ray ray, TableAudio sound = null)
+        public bool TryTap(Ray ray, TableAudio sound = null) => TryTap(ray, sound, out _);
+
+        internal bool TryTap(Ray ray, TableAudio sound, out int sleepingPets)
         {
+            sleepingPets = 0;
             if (TryTouch(ray, out var kind, out bool blocked))
             {
+                if (kind == TableAccent.Kind.Kitten && visitor) sleepingPets = visitor.SleepingPets;
                 if (sound) sound.Touch(kind);
                 return true;
             }

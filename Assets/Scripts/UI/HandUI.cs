@@ -17,6 +17,7 @@ namespace CatCard.UI
 
         protected override void OnCreate()
         {
+            if (Game.Practice != null) hands.font = swaps.font = submitText.font;
             submit.onClick.AddListener(Game.Submit);
             submit.GetComponent<TableItem>().DisabledPress = () =>
             {
@@ -39,8 +40,8 @@ namespace CatCard.UI
             var r = Game.Round;
             if (r == null) return;
             submitText.text = r.CanRedraw ? "重抽" : "出牌";
-            hands.text = r.Hands.ToString();
-            swaps.text = r.Swaps.ToString();
+            hands.text = r.IsPractice ? "∞" : r.Hands.ToString();
+            swaps.text = r.IsPractice ? "∞" : r.Swaps.ToString();
             Buttons();
         }
 

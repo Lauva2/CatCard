@@ -13,7 +13,7 @@ namespace CatCard
     public enum GamePhase { Loading, Menu, Playing, Results }
 
     [DefaultExecutionOrder(-100), RequireComponent(typeof(UIManager), typeof(TableAudio))]
-    public sealed class GameManager : MonoBehaviour
+    public sealed partial class GameManager : MonoBehaviour
     {
         private const string MenuScene = "MainMenu", GameScene = "MainGame";
         public static GameManager Instance { get; private set; }
@@ -23,15 +23,22 @@ namespace CatCard
         public RummyRound Round { get; private set; }
         public CardTable Table { get; private set; }
         internal PlayerProgress Progress { get; private set; }
-        public bool AcceptingInput => Phase == GamePhase.Menu || Phase == GamePhase.Playing;
-        public bool IsBlocked => Phase == GamePhase.Loading || popupPending ||
+        public bool AcceptingInput => Phase == GamePhase.Menu || Phase == GamePhase.Playing && Replay == null;
+        public bool IsBlocked => OtherPopup || UI.IsOpen<CompanionAlbumUI>();
+        private bool OtherPopup => Phase == GamePhase.Loading || popupPending ||
                                  UI.IsOpen<PauseUI>() || UI.IsOpen<RulesUI>() || UI.IsOpen<ResultUI>() ||
-                                 UI.IsOpen<SoundUI>() || UI.IsOpen<RecordUI>() || UI.IsOpen<NewGameUI>();
-        internal bool IsCounting { get; private set; }
-        internal bool Ready => Phase == GamePhase.Playing && Round.Status == RoundStatus.Playing &&
+                                 UI.IsOpen<SoundUI>() || UI.IsOpen<RecordUI>() || UI.IsOpen<NewGameUI>() ||
+                                 UI.IsOpen<AlbumUI>() || UI.IsOpen<PracticeSetupUI>() || UI.IsOpen<ReplayListUI>();
+        private Coroutine counting;
+        internal bool IsCounting => counting != null;
+        internal bool Ready => Replay == null && Phase == GamePhase.Playing && Round.Status == RoundStatus.Playing &&
                                !IsBlocked && Table && !Table.Busy;
         private AsyncOperationHandle<GameObject> deckHandle;
         private bool popupPending;
+        internal bool PopupPending => popupPending;
+        internal string SelectedCompanionId => Progress.CompanionId;
+        internal bool SelectedAlternate => Progress.AlternatePortrait;
+        private (string id, bool alternate) departure;
         private static bool enterTable;
         private float saveAt = float.PositiveInfinity;
 
@@ -57,6 +64,7 @@ namespace CatCard
             Sound = GetComponent<TableAudio>();
             UI = GetComponent<UIManager>();
             UI.Register<MainMenuUI>("UI/MainMenu");
+            UI.Register<CompanionAlbumUI>("UI/CompanionAlbum");
             UI.Register<GameHudUI>("UI/GameHud");
             UI.Register<HandUI>("UI/Hand");
             UI.Register<StockUI>("UI/Stock");
@@ -67,6 +75,12 @@ namespace CatCard
             UI.Register<SoundUI>("UI/Sound");
             UI.Register<NewGameUI>("UI/NewGame");
             UI.Register<CurtainUI>("UI/Curtain");
+            UI.Register<PracticeSetupUI>("UI/PracticeSetup");
+            UI.Register<PracticeBarUI>("UI/PracticeBar");
+            UI.Register<ReplayListUI>("UI/ReplayList");
+            UI.Register<ReplayBarUI>("UI/ReplayBar");
+            UI.Register<AlbumUI>("UI/Album");
+            UI.Register<AchievementUI>("UI/Achievement");
         }
 
         private void Start()
@@ -79,14 +93,28 @@ namespace CatCard
 
         public void StartGame()
         {
-            if (Phase != GamePhase.Menu || IsBlocked) return;
+            if (Phase == GamePhase.Menu && !IsBlocked) ShowPopup<CompanionAlbumUI>();
+        }
+
+        internal void DepartWithCompanion(string id, bool alternate)
+        {
+            if (Phase != GamePhase.Menu || OtherPopup || !UI.IsOpen<CompanionAlbumUI>() ||
+                string.IsNullOrEmpty(id)) return;
+            // The current checkpoint still owns its companion until the new table is ready.
+            departure = (id, alternate);
             if (Progress.CanContinue) ShowPopup<NewGameUI>();
             else Transition(GameScene, false);
         }
 
         internal void ConfirmNewGame()
         {
-            if (Phase == GamePhase.Menu && UI.IsOpen<NewGameUI>()) Transition(GameScene, false);
+            if (Phase == GamePhase.Menu && UI.IsOpen<NewGameUI>() && !string.IsNullOrEmpty(departure.id))
+                Transition(GameScene, false);
+        }
+
+        internal void RequestQuit()
+        {
+            if (Phase == GamePhase.Menu && !IsBlocked) ShowPopup<NewGameUI>(NewGameUI.Prompt.Quit);
         }
 
         internal void ContinueGame()
@@ -102,16 +130,19 @@ namespace CatCard
 
         internal void AudioSettings()
         {
-            if ((Phase == GamePhase.Menu && !IsBlocked) || UI.IsOpen<PauseUI>())
+            if ((Phase == GamePhase.Menu && !OtherPopup) || UI.IsOpen<PauseUI>())
                 ShowPopup<SoundUI>();
         }
 
         public void ReturnToMenu()
         {
-            if (Phase == GamePhase.Playing || Phase == GamePhase.Results) Transition(MenuScene, false);
+            if (Phase != GamePhase.Playing && Phase != GamePhase.Results) return;
+            if (Replay != null) { ExitReplay(); return; }
+            Practice = null;
+            Transition(MenuScene, false);
         }
 
-        private async void Transition(string scene, bool boot, bool resume = false)
+        private async void Transition(string scene, bool boot, bool resume = false, bool returnFromReplay = false)
         {
             FlushSave();
             Phase = GamePhase.Loading;
@@ -139,25 +170,19 @@ namespace CatCard
                 bool menu = scene == MenuScene;
                 Table.Initialize(this, deck, menu);
                 if (menu)
-                    await UI.OpenAsync<MainMenuUI>();
-                else
                 {
-                    if (resume)
+                    await UI.OpenAsync<MainMenuUI>();
+                    if (returnFromReplay)
                     {
-                        if (!Progress.TryContinue(out var saved)) throw new InvalidOperationException("Invalid checkpoint");
-                        Round = saved;
+                        await UI.OpenAsync<RecordUI>();
+                        await UI.OpenAsync<ReplayListUI>();
                     }
-                    else Round = Progress.NewRound();
-                    await Task.WhenAll(UI.OpenAsync<GameHudUI>(), UI.OpenAsync<HandUI>(), UI.CreateAsync<StockUI>());
-                    Table.BeginRound(Round);
-                    if (resume) Table.RestoreOrder(Progress.Order, Progress.Sorting);
-                    else SaveRound();
-                    Refresh();
                 }
+                else await OpenTable(resume, returnFromReplay);
                 if (!this) return;
                 await cover.Fade(0, .20f);
                 UI.Hide<CurtainUI>();
-                Phase = menu ? GamePhase.Menu : GamePhase.Playing;
+                Phase = menu ? GamePhase.Menu : returnFromReplay ? GamePhase.Results : GamePhase.Playing;
             }
             catch (Exception e)
             {
@@ -171,11 +196,27 @@ namespace CatCard
         {
             if (Time.unscaledTime >= saveAt) FlushSave();
             if (Phase == GamePhase.Loading) return;
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (Replay != null)
             {
-                if (UI.IsOpen<NewGameUI>()) UI.Hide<NewGameUI>();
+                UpdateReplay();
+                return;
+            }
+            if (pendingAwards != 0) ShowPendingAchievement();
+            if (Practice != null && Ready && !Table.Holding &&
+                (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
+            {
+                if (Input.GetKeyDown(KeyCode.Z)) PracticeUndo();
+                else if (Input.GetKeyDown(KeyCode.Y)) PracticeRedo();
+            }
+            if (!popupPending && Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (UI.IsOpen<AlbumUI>()) UI.Hide<AlbumUI>();
+                else if (UI.IsOpen<PracticeSetupUI>()) ClosePracticeSetup();
+                else if (UI.IsOpen<ReplayListUI>()) CloseReplayList();
+                else if (UI.IsOpen<NewGameUI>()) UI.Hide<NewGameUI>();
                 else if (UI.IsOpen<RecordUI>()) UI.Hide<RecordUI>();
                 else if (UI.IsOpen<SoundUI>()) UI.Hide<SoundUI>();
+                else if (UI.IsOpen<CompanionAlbumUI>()) UI.Hide<CompanionAlbumUI>();
                 else if (UI.IsOpen<RulesUI>()) UI.Hide<RulesUI>();
                 else if (UI.IsOpen<PauseUI>()) UI.Hide<PauseUI>();
                 else if (Phase == GamePhase.Playing && !Table.Busy)
@@ -193,12 +234,12 @@ namespace CatCard
             }
         }
 
-        private async void ShowPopup<T>() where T : UIBase
+        private async void ShowPopup<T>(object data = null) where T : UIBase
         {
             if (popupPending || Phase == GamePhase.Loading) return;
             popupPending = true;
             Table?.CancelGesture();
-            try { await UI.OpenAsync<T>(); }
+            try { await UI.OpenAsync<T>(data); }
             catch (Exception e) { Debug.LogException(e); }
             finally { popupPending = false; }
         }
@@ -270,7 +311,7 @@ namespace CatCard
 
         private void CompletePlay()
         {
-            Progress.RecordPlay(Round);
+            if (Practice == null) QueueAchievements(Progress.RecordPlay(Round, Table.HandOrder));
             Table.Resolve();
             SaveRound();
             Refresh();
@@ -278,12 +319,11 @@ namespace CatCard
 
         internal void PlayLanded()
         {
-            if (!IsCounting) StartCoroutine(CountPlay());
+            if (!IsCounting && Phase == GamePhase.Playing) counting = StartCoroutine(CountPlay());
         }
 
         private IEnumerator CountPlay()
         {
-            IsCounting = true;
             try
             {
                 var hud = UI.Find<GameHudUI>();
@@ -291,7 +331,7 @@ namespace CatCard
                 Table.DealRefill();
                 if (hud) yield return hud.BankScore();
             }
-            finally { IsCounting = false; }
+            finally { counting = null; }
         }
 
         public void Exchange()
@@ -315,7 +355,13 @@ namespace CatCard
 
         public void Retry()
         {
-            if (Phase != GamePhase.Playing || Table.Busy) return;
+            if (Phase != GamePhase.Playing || Table.Busy || Replay != null) return;
+            if (Practice != null)
+            {
+                UI.Hide<PauseUI>();
+                PracticeRestart();
+                return;
+            }
             Round.Retry();
             ResumeRound();
         }
@@ -334,6 +380,12 @@ namespace CatCard
         // Commit the final state once. Actual plays and deals save immediately.
         internal void OrderChanged()
         {
+            if (Replay != null || Round == null) return;
+            if (Practice != null)
+            {
+                Practice.Remember(Table.HandOrder, Table.Sorting);
+                return;
+            }
             Progress.Remember(Round, Table.HandOrder, Table.Sorting);
             saveAt = Time.unscaledTime + .25f;
         }

@@ -1,10 +1,14 @@
-# CatCard · 猫咪牌社
+# CatCard · 猫猫牌
 
 一款猫咪主题的 3D 拉米牌闯关游戏。每关有 4 次出牌和 3 次换牌，依次挑战 150、250、400 分。得分取决于新牌分值和组合难度。
 
 ## 试玩
 
 用 Unity 2022.3.62f2 打开项目，等 Package Manager 完成导入后，打开 [MainMenu](Assets/Scenes/MainMenu.unity) 并按 Play。调试牌桌时也能从 [MainGame](Assets/Scenes/MainGame.unity) 开始，游戏会先初始化主菜单中的管理器，再进入牌局。
+
+在主菜单点「新游戏」，选一只猫咪，点「一起出发」。也可以先从「收藏」翻看全部伙伴和造型，点「选它开局」带着当前选择回到开局页。「收藏」左页下方的「扑克牌收藏」可查看宫廷猫咪、牌面、牌背与成就。
+
+主菜单和图鉴支持方向键、`Tab` 和 `Shift+Tab`。在图鉴中用方向键选猫，按 `Enter` 确认，按 `Esc` 逐层返回。
 
 鼠标移入手牌时牌面轻晃，停留后随指针倾斜，并显示牌名和分值。短按选中，牌会快速上移。按住约 0.2 秒就能拿起，原地松开只放回。也可以直接拖动。抓住任意一张已选牌往上拖，就能带起整组。
 
@@ -42,9 +46,23 @@
 
 第一次开局使用上面的固定牌面，以后每关从 80 组牌序中抽取。重试沿用当前牌序。每关结束后，结算卡会列出关卡总分、目标、最高分的一手、最高倍率和剩余出牌次数。
 
-主菜单的「继续」会还原牌桌、剩余次数、手牌顺序和已选牌。开新局覆盖进度前会要求确认。通关后清除续局进度，保留历史记录和音量设置。主菜单和暂停菜单里的喇叭可以分别调整音乐和音效，也可以一键静音。
+有存档时，主菜单的「继续游戏」会还原牌桌、剩余次数、手牌顺序、已选牌、伙伴和造型。查看伙伴、换装和取消开局都会保留原牌局。点「一起出发」后确认开始新局，才会替换原进度。通关后清除续局进度，保留历史记录和音量设置。主菜单、图鉴和暂停菜单里的喇叭可以分别调整音乐和音效，也可以一键静音。
 
 [本地存档](Assets/Scripts/Game/PlayerProgress.cs)写入 `Application.persistentDataPath` 下的 `catcard-v1.json`。出牌和换牌立即保存，选牌、理牌和音量调整会合并短时间内的连续操作。载入时按本关的操作记录重建牌局，主文件损坏时尝试读取上一次备份。
+
+### 自由练习、回放和收藏
+
+- **练习**可以从整副牌中选 1～8 张手牌、任意合法桌牌和三处场景。点「最优解」会选中当前得分最高的一手，确认出牌后可撤销、重做或重来。
+- **记录 → 牌局回放**保留最近五场。可看整局或最佳一手，也可以直接点结算卡的「最高分组合」。练习和回放都不会覆盖正式闯关进度或重复计分。
+- **收藏 → 扑克牌收藏**可以翻看利奥利、糯米和奥利奥的图鉴，搭配七种牌面和七种牌背，查看已收集的成就徽章。
+
+详见[操作、统计和测试牌局](Docs/PracticeAndCollection.md)。
+
+## 猫咪伙伴配置
+
+打开 **CatCard → 猫咪伙伴配置**，点选立绘即可更换伙伴的名字、形象、流派、被动和主动技能。技能下拉框可选「留空」，旁边的「编辑」可调整共享技能的数值与说明。按 `Ctrl+S` 保存到 [Companions.asset](Assets/Configs/Companions.asset)。
+
+共 14 只伙伴。糯米、奥利奥、利奥利和米粒的两个技能位都留空，其余 10 只各有一组初始搭配。详见[流派搭配、切换立绘与技能配置](Docs/Companions.md)。选猫页展示配置中的技能，牌局尚未启用技能效果。
 
 ## 牌组和插画
 
@@ -61,9 +79,9 @@
 | 画布层级，从下至上 | 现有界面 |
 | --- | --- |
 | Bottom | MainMenu、GameHud |
-| Common | Hand、Stock |
-| Pop | Rules、Pause、Result、Record、Sound、NewGame |
-| Top | Curtain |
+| Common | Hand、Stock、PracticeBar、ReplayBar |
+| Pop | Rules、Pause、Result、Record、Sound、NewGame、CompanionAlbum、PracticeSetup、ReplayList、Album |
+| Top | Curtain、Achievement |
 
 新增界面时，在预制体根节点挂上继承 [UIBase](Assets/Scripts/UI/UIBase.cs) 的脚本，在 Inspector 选择 **Layer**。将预制体加入本地 Addressables 组，在 `GameManager.Awake` 中用 `UI.Register<T>("UI/名称")` 注册同一个地址。界面可重写 `OnCreate`、`OnOpen`、`OnHide` 和 `OnClose`。同一类型并发创建时共用一个实例。
 
@@ -91,6 +109,6 @@ ui.Close<RulesUI>();               // 移除实例并释放 Addressables 句柄
 
 ## 检查与构建
 
-在 Unity 菜单执行 **CatCard → Validate Scenes, UI and Scoring**，检查构建场景、桌面模型、52 张牌的贴图和预制体、界面、字体、资源地址和计分用例。Build Settings 中保持 MainMenu 在首位，MainGame 在第二位。项目使用 Addressables 1.22.3 和 TextMesh Pro 3.0.7，构建 Player 时同时构建本地 Addressables 内容。分发 Windows 版时请保留整个构建目录。
+在 Unity 菜单执行 **CatCard → Validate Scenes, UI and Scoring**，检查构建场景、桌面模型、52 张牌的贴图和预制体、伙伴配置、界面、字体、资源地址和计分用例。Build Settings 中保持 MainMenu 在首位，MainGame 在第二位。项目使用 Addressables 1.22.3 和 TextMesh Pro 3.0.7，构建 Player 时同时构建本地 Addressables 内容。分发 Windows 版时请保留整个构建目录。
 
 标题和分数使用为本项目绘制的 [CatCard Ink](Assets/Art/Fonts/CatCardInk.ttf)，仅含标题用字、数字和少量符号。中文正文字体 CatCardSans 是 [Noto Sans SC](https://raw.githubusercontent.com/google/fonts/main/ofl/notosanssc/METADATA.pb) 的重命名子集，随包附带 [SIL 开放字体许可证](Assets/StreamingAssets/Notices/NotoSansSC-OFL.txt)。

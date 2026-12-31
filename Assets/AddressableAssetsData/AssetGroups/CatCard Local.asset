@@ -17,6 +17,46 @@ MonoBehaviour:
     m_SerializedData: []
   m_GUID: a80d05aa0072c454d8a7355fe6aca8d9
   m_SerializeEntries:
+  - m_GUID: 70dc2447d27b4d60b4b0147485d155c2
+    m_Address: UI/CompanionAlbum
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 00a05c278e739184089db29ae3ca62b7
+    m_Address: UI/PracticeSetup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 450fbb09159ca10419b9f68c5fcb6eef
+    m_Address: UI/PracticeBar
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d2bbdcff54634107b591842a611ec167
+    m_Address: UI/ReplayList
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e8db3e64ae094d1cb1a6e6a04aab0739
+    m_Address: UI/ReplayBar
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eaeadfeebf43d534485c437c67879d54
+    m_Address: UI/Album
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd2a098badc694d4397c846fbc5fe03c
+    m_Address: UI/Achievement
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7e3586ac8dfa425e87b96a68b7759705
+    m_Address: Configs/Companions
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b782a3bff172e4a499d281e22abba262
     m_Address: UI/NewGame
     m_ReadOnly: 0

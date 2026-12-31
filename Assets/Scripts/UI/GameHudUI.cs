@@ -30,6 +30,8 @@ namespace CatCard.UI
         protected override void OnCreate()
         {
             pause.onClick.AddListener(Game.Pause);
+            // The hand-lettered number font has no infinity sign.
+            if (Game.Practice != null) target.font = stageName.font;
             pointOpacity = pointTag.GetComponent<CanvasGroup>();
             counter = score.GetComponentInParent<TableItem>(true);
             baseHome = baseScore.rectTransform.anchoredPosition;
@@ -42,7 +44,9 @@ namespace CatCard.UI
             var r = Game.Round;
             if (r == null) return;
             stageName.text = "0" + (r.Stage + 1) + "   " + RummyRound.Locations[r.Stage];
-            target.text = r.Target.ToString();
+            stageName.transform.parent.gameObject.SetActive(!r.IsPractice);
+            pause.gameObject.SetActive(Game.Replay == null);
+            target.text = r.IsPractice ? "∞" : r.Target.ToString();
             pile.text = r.Pile.Count.ToString();
             if (counting) return;
             // A restored game can start with a nonzero total. Only the landing
@@ -163,9 +167,9 @@ namespace CatCard.UI
         private IEnumerator Gather()
         {
             double start = Time.unscaledTimeAsDouble;
-            float seconds = .108f + .015f * (int)tier;
+            float seconds = (.108f + .015f * (int)tier) / Game.PlaybackSpeed;
             if (tier != ScoreTier.Paper)
-                Game.Table.CountGroups(new ScoreBeat(ScoreCue.Award, start, seconds + ScoreBeat.AwardTail, tier: tier));
+                Game.Table.CountGroups(new ScoreBeat(ScoreCue.Award, start, seconds + ScoreBeat.AwardTail / Game.PlaybackSpeed, tier: tier));
 
             var title = combination.rectTransform;
             var home = title.anchoredPosition;
@@ -199,10 +203,9 @@ namespace CatCard.UI
             const float rollTime = .34f;
             int previous = r.Score - play.Total;
             float pop = .15f + .038f * (int)tier;
-            double start = Time.unscaledTimeAsDouble;
+            float elapsed = 0;
             while (true)
             {
-                float elapsed = (float)(Time.unscaledTimeAsDouble - start);
                 float t = Mathf.Clamp01(elapsed / rollTime);
                 float u = 1 - t;
                 int current = r.Score - Mathf.RoundToInt(play.Total * u * u * u);
@@ -221,8 +224,9 @@ namespace CatCard.UI
                 gain.color = Color.Lerp(new Color(1, .97f, .73f), gainInk, release);
                 if (t >= 1) break;
                 yield return null;
+                elapsed += Time.unscaledDeltaTime * Game.PlaybackSpeed;
             }
-            yield return new WaitForSecondsRealtime(.20f);
+            yield return new WaitForSecondsRealtime(.20f / Game.PlaybackSpeed);
             counting = false;
             rewardTime = .65f;
         }
@@ -234,8 +238,9 @@ namespace CatCard.UI
             // Carry frame rounding into the next beat. A slow frame must
             // never erase the following card or shorten it beyond recognition.
             double start = Time.unscaledTimeAsDouble;
+            duration /= Game.PlaybackSpeed;
             duration -= Mathf.Clamp((float)(start - nextBeat), 0, duration * .18f);
-            float hold = last ? (beat > 0 ? .067f : .033f) : 0;
+            float hold = last ? (beat > 0 ? .067f : .033f) / Game.PlaybackSpeed : 0;
             var clock = new ScoreBeat(cue, start, duration, hold);
             nextBeat = clock.End;
             bool factor = label == multiplier;
@@ -303,14 +308,15 @@ namespace CatCard.UI
                 ShowCombination();
             if (rewardTime > 0)
             {
-                rewardTime = Mathf.Max(0, rewardTime - Time.unscaledDeltaTime);
+                rewardTime = Mathf.Max(0, rewardTime - Time.unscaledDeltaTime * Game.PlaybackSpeed);
                 gain.alpha = Mathf.Clamp01(rewardTime / .16f);
                 if (rewardTime == 0) ShowCombination();
             }
             var r = Game.Round;
             if (!noMove && rewardTime == 0 && !r.HasMoves && r.Selected == 0 && Game.Ready)
             {
-                Message(r.CanRedraw ? "重抽消耗 1 次出牌" : "请换牌");
+                Message(r.IsPractice ? (r.Pile.Count > 0 && r.Hand.Count > 0 ? "请换牌" : "本次练习结束") :
+                    r.CanRedraw ? "重抽消耗 1 次出牌" : "请换牌");
                 noMove = true;
             }
         }

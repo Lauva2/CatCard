@@ -12,7 +12,7 @@ namespace CatCard
         public int[] Seeds, Actions;
     }
 
-    public sealed class RummyRound
+    public sealed partial class RummyRound
     {
         public static readonly string[] Locations = { "窗台午后", "毛线小巷", "屋顶派对" };
         private static readonly int[] Goals = { 150, 250, 400 };
@@ -55,7 +55,8 @@ namespace CatCard
 
         public int Stage { get; private set; }
         public int OpeningSeed => seeds[0];
-        public int Target => Goals[Stage];
+        public bool IsPractice => practice != null;
+        public int Target => IsPractice ? int.MaxValue : Goals[Stage];
         public int Score { get; private set; }
         public int BestScore => best?.Total ?? 0;
         public string BestCombination => best?.Combination ?? "";
@@ -105,7 +106,9 @@ namespace CatCard
                 if (Array.IndexOf(group, draggedCard) >= 0 && Array.IndexOf(group, tableCard) >= 0)
                     return targets[key] = automatic;
             // Cache failed attempts too, including a stationary drag over an impossible target.
-            return targets[key] = RummyRules.SolveTarget(Table, Hand, automatic.Mask, draggedCard, tableCard);
+            return targets[key] = IsPractice
+                ? PracticeSolver.SolveTarget(Table, Hand, automatic.Mask, draggedCard, tableCard)
+                : RummyRules.SolveTarget(Table, Hand, automatic.Mask, draggedCard, tableCard);
         }
 
         // Prefer the most selected cards, then the fewest additional cards.
@@ -246,7 +249,11 @@ namespace CatCard
             Deal();
         }
 
-        public void Retry() => Deal();
+        public void Retry()
+        {
+            if (IsPractice) practice.Restart();
+            else Deal();
+        }
 
         private void Deal()
         {
@@ -299,6 +306,14 @@ namespace CatCard
             targets.Clear();
             tableIds = 0;
             foreach (var group in Table) tableIds |= CardBits(group);
+            if (IsPractice)
+            {
+                Status = RoundStatus.Playing;
+                Moves = PracticeSolver.Solve(Table, Hand);
+                SetSelection(0);
+                practice.Best = hint;
+                return;
+            }
             Status = Score >= Target ? RoundStatus.Passed : Hands <= 0 ? RoundStatus.Failed : RoundStatus.Playing;
             Moves = Status == RoundStatus.Playing
                 ? RummyRules.Solve(Table, Hand) : new Dictionary<int, ScoredPlay>();
@@ -335,6 +350,7 @@ namespace CatCard
         private bool BetterHint(ScoredPlay move)
         {
             if (hint == null) return true;
+            if (IsPractice && move.Total != hint.Total) return move.Total > hint.Total;
             bool wins = Score + move.Total >= Target;
             if (wins != (Score + hint.Total >= Target)) return wins;
             if (move.Multiplier != hint.Multiplier) return move.Multiplier > hint.Multiplier;
@@ -393,8 +409,12 @@ namespace CatCard
         private bool Commit(ScoredPlay move, int draggedCard = -1, int tableCard = -1)
         {
             if (move == null) return false;
-            actions.Add(draggedCard < 0 ? move.Mask : TargetAction(move.Mask, draggedCard, tableCard));
-            Hands--;
+            if (IsPractice) practice.BeforeAction();
+            else
+            {
+                actions.Add(draggedCard < 0 ? move.Mask : TargetAction(move.Mask, draggedCard, tableCard));
+                Hands--;
+            }
             Score += move.Total;
             if (move.Total > BestScore) best = move;
             BestMultiplier = Math.Max(BestMultiplier, move.Multiplier);
@@ -412,8 +432,12 @@ namespace CatCard
         {
             if (redraw ? !CanRedraw : !CanSwap) return false;
             int mask = redraw ? (1 << Math.Min(Hand.Count, Pile.Count)) - 1 : Selected;
-            actions.Add(redraw ? 0 : -mask);
-            if (redraw) Hands--; else Swaps--;
+            if (IsPractice) practice.BeforeAction();
+            else
+            {
+                actions.Add(redraw ? 0 : -mask);
+                if (redraw) Hands--; else Swaps--;
+            }
             drawn.Clear();
             for (int i = 0; i < Hand.Count; i++)
             {
@@ -423,17 +447,23 @@ namespace CatCard
                 drawn.Add(Hand[i]);
                 Pile.RemoveAt(0);
             }
-            Hand.Sort();
+            // With fewer than three cards and no table, equal-size exchanges
+            // could never form a meld. Keep the replacement slots first.
+            if (IsPractice && Table.Length == 0 && Hand.Count < 3) Draw(keepReplacements: true);
+            else Hand.Sort();
             Evaluate();
             return true;
         }
 
-        private void Draw()
+        private void Draw(bool keepReplacements = false)
         {
             int n = Math.Min(HandSize - Hand.Count, Pile.Count);
-            drawn.Clear();
-            for (int i = 0; i < n; i++) drawn.Add(Pile[i]);
-            Hand.AddRange(drawn);
+            if (!keepReplacements) drawn.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                drawn.Add(Pile[i]);
+                Hand.Add(Pile[i]);
+            }
             Pile.RemoveRange(0, n);
             Hand.Sort();
         }

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="510" viewBox="0 0 360 510">
+  <title>The house of the black cat</title>
+  <defs>
+    <pattern id="lattice" width="26" height="26" patternUnits="userSpaceOnUse">
+      <rect width="26" height="26" fill="#8e1830"/>
+      <path d="M0 13L13 0L26 13L13 26ZM4 13L13 4L22 13L13 22Z" stroke="#eb9272" opacity=".48" fill="none" stroke-width=".9"/>
+      <path d="M13 8Q14 12 18 13Q14 14 13 18Q12 14 8 13Q12 12 13 8" fill="#ffe2a8"/>
+    </pattern>
+    <pattern id="engraving" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+      <path d="M0 0V5" stroke="#a44b2a" stroke-width=".86"/>
+    </pattern>
+    <radialGradient id="parchment" r=".72">
+      <stop stop-color="#fffde8"/><stop offset=".7" stop-color="#fff1cc"/><stop offset="1" stop-color="#e9bd87"/>
+    </radialGradient>
+    <g id="spray" fill="currentColor">
+      <path d="M0 2C11-4 21-11 19-23C28-17 25-6 0 2ZM11-5C2-9 2-25 10-30C10-25 17-17 11-5ZM17-2Q32-18 43-13Q38-3 17-2ZM25-19Q29-34 43-33Q41-22 25-19Z"/>
+      <path d="M1 1Q30-9 47-40" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <circle cx="49" cy="-43" r="3"/>
+    </g>
+    <g id="flourish" color="#ffe5ad">
+      <use href="#spray" transform="translate(45 110) rotate(-18)"/>
+      <use href="#spray" transform="translate(121 39) rotate(20)"/>
+      <path d="M39 190C67 151 16 101 69 49C98 21 136 63 112 76C93 86 86 58 102 61M35 116Q37 39 116 35M59 97Q51 76 67 67Q76 62 81 73Q85 90 59 97Z" fill="none" stroke="#ffdf9c" stroke-width="2.8"/>
+      <circle cx="104" cy="64" r="5" fill="#ffdfa4"/>
+      <path d="M95 101Q94 89 120 85Q101 98 105 107Q104 113 98 110ZM53 162Q46 108 91 107Q70 115 67 134Q64 158 53 162" fill="#ffdfa4"/>
+      <path d="M180 23L200 46L180 69L160 46Z" stroke="#ffdb98" fill="#8c1128" stroke-width="3"/>
+      <path d="M180 33L189 46L180 59L171 46Z" fill="#ffdfa4"/>
+      <path d="M136 55Q180 114 224 55Q211 93 180 101Q149 93 136 55" fill="#ffdda4"/>
+    </g>
+    <g id="bookend">
+      <use href="#flourish"/><use href="#flourish" transform="translate(360 0) scale(-1 1)"/>
+    </g>
+    <g id="seal">
+      <ellipse cx="180" cy="255" rx="139" ry="163" fill="#fff0c4" stroke="#761b2d" stroke-width="4"/>
+      <ellipse cx="180" cy="255" rx="132" ry="156" fill="#9d2036" stroke="#91182c" stroke-width="2"/>
+      <ellipse cx="180" cy="255" rx="126" ry="150" fill="none" stroke="#ffe3a7" stroke-width="6" stroke-linecap="round" stroke-dasharray=".6 10.98"/>
+      <ellipse cx="180" cy="255" rx="117" ry="141" fill="url(#parchment)" stroke="#f8cc79" stroke-width="4"/>
+      <ellipse cx="180" cy="255" rx="112" ry="136" fill="url(#engraving)" stroke="#a6502a" stroke-width="1.4"/>
+    </g>
+    <g id="cat">
+      <path d="M92 317Q101 290 116 282Q97 266 101 249Q90 253 89 252L99 238Q93 222 104 203Q94 174 104 150Q126 163 146 182Q168 174 193 181L222 156L223 196Q238 203 242 220L238 225Q244 236 259 240L257 248L250 253Q246 271 227 277Q211 278 210 289L220 304L210 300Q216 309 230 315L223 318Q248 327 243 352Q226 361 213 367Q154 393 105 339L112 320Z" fill="#272331"/>
+      <path d="M109 163L131 187L112 200Q103 179 109 163M220 167L219 193L206 188Z" fill="#c4865a"/>
+      <path d="M114 175L125 187L119 189L117 181L115 193L109 182" fill="#ffe5ac"/>
+      <path d="M192 222Q209 203 226 214Q211 234 192 222" fill="#ffe8af"/>
+      <path d="M213 212Q220 212 214 222Q206 220 213 212" fill="#252633"/>
+      <circle cx="210" cy="215" r="1.8" fill="#ffffee"/>
+      <path d="M193 211Q208 201 223 206M249 242L256 243L252 248M239 257Q246 261 249 255M224 250Q213 249 197 254M226 254Q212 259 205 266M220 245Q203 243 192 246M171 194Q153 194 141 206M164 200Q141 207 132 223M111 229Q113 210 125 204M114 248Q114 229 122 220M120 256Q124 240 129 237M143 271L157 257M123 307Q113 322 121 336M130 315L127 341M134 322L134 344M147 339L149 354M215 319L224 325M217 327L235 335M221 335L233 343" fill="none" stroke="#f6cb87" stroke-width="1.55" stroke-linecap="round"/>
+      <path d="M235 243L283 235M237 248L286 250M234 253L280 269" stroke="#3b2a26" stroke-linecap="round" stroke-width="1.5"/>
+      <path d="M111 281Q163 305 211 284L216 296Q163 323 107 294Z" fill="#b02031" stroke="#ffd38a" stroke-width="2.1"/>
+      <path d="M197 302Q200 273 226 280Q235 302 219 319Q206 310 197 309L174 333Q156 316 162 294Z" fill="#a01e36" stroke="#ffe8ac" stroke-width="2.5"/>
+      <path d="M173 307L192 304L177 315M204 303L218 291L214 306" fill="#721422"/>
+      <circle cx="198" cy="303" r="8.5" fill="#eaa34e" stroke="#fff1c9" stroke-width="2"/>
+      <path d="M198 312L210 333L198 349L186 333Z" fill="#da9b4d" stroke="#ffe9af" stroke-width="2"/>
+      <path d="M198 319V343L191 333Z" fill="#fff6c8"/>
+    </g>
+    <g id="reverse">
+      <rect width="360" height="510" fill="url(#parchment)"/>
+      <rect x="15" y="15" width="330" height="480" rx="18" stroke="#9d182e" stroke-width="5" fill="url(#lattice)"/>
+      <rect x="21" y="21" width="318" height="468" rx="13" stroke="#ffd887" stroke-width="2" fill="none"/>
+      <use href="#bookend"/><use href="#bookend" transform="rotate(180 180 255)"/>
+      <use href="#seal"/><use href="#cat"/>
+    </g>
+    <g id="margin" color="#9d2930">
+      <use href="#spray" transform="translate(288 86) rotate(-8) scale(.91)"/>
+      <path d="M207 17H299Q340 18 340 58V196M284 87Q260 48 304 34Q332 24 327 54Q323 69 309 63M286 91Q323 93 329 72" stroke="#af772c" fill="none" stroke-width="2"/>
+      <path d="M311 103Q332 100 335 80Q313 82 311 103M303 128Q299 108 309 98Q318 119 303 128" fill="#a83931"/>
+      <path d="M180 10L191 19L180 28L169 19Z" fill="#9d2930"/>
+      <circle cx="327" cy="124" r="3" fill="#b57b37"/>
+      <circle cx="286" cy="93" r="3.3" fill="#9d2930"/>
+    </g>
+    <g id="paper">
+      <rect width="360" height="510" fill="url(#parchment)"/>
+      <rect x="9" y="9" width="342" height="492" rx="18" fill="none" stroke="#ad753b" stroke-width="2.2"/>
+      <use href="#margin"/><use href="#margin" transform="rotate(180 180 255)"/>
+    </g>
+  </defs>
+  <use href="#reverse"/>
+</svg>
