@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="384" viewBox="-114 -96 228 192" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="gold" x2=".4" y2="1">
+      <stop stop-color="#ffeca0"/><stop offset=".65" stop-color="#ffc04c"/><stop offset="1" stop-color="#dd8032"/>
+    </linearGradient>
+    <path id="spark" d="M0 -13Q1 -2 10 0Q1 2 0 13Q-1 2 -10 0Q-1 -2 0 -13Z" fill="url(#gold)" stroke="#ac6330" stroke-width="1.5"/>
+  </defs>
+  <use href="#spark" x="-89" y="-42"/>
+  <use href="#spark" transform="translate(-104 -24) scale(.55)"/>
+  <use href="#spark" x="86" y="35"/>
+  <use href="#spark" transform="translate(99 17) scale(.6)"/>
+  <g transform="translate(55 -55) rotate(33)" stroke="#814426" stroke-width="2.5">
+    <path d="M-19 14L-25 -13L-11 -4L0 -21L11 -4L25 -13L19 14Z" fill="#682f17" opacity=".28" transform="translate(2 3)"/>
+    <path d="M-19 14L-25 -13L-11 -4L0 -21L11 -4L25 -13L19 14Z" fill="url(#gold)"/>
+    <path d="M-19 11H19" fill="none" stroke="#ffec8b" stroke-width="3"/>
+    <path d="M0 -9L5 -2L0 5L-5 -2Z" fill="#c64126" stroke-width="1.5"/>
+    <g fill="#ffe681">
+      <circle cx="-25" cy="-13" r="3.1"/><circle cy="-21" r="3.8"/><circle cx="25" cy="-13" r="3.1"/>
+    </g>
+  </g>
+</svg>

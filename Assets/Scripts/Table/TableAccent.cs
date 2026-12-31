@@ -157,7 +157,7 @@ namespace CatCard
             }
         }
 
-        internal void Pose(float time, float reaction, float amount)
+        internal void Pose(float time, float reaction, float amount, float push, float attention)
         {
             float t = time + phase;
             float response = Pulse(reaction, .58f);
@@ -199,9 +199,14 @@ namespace CatCard
                     euler = new Vector3(-2.1f, -4.8f, 0) * nudge;
                     break;
                 case Kind.Yarn:
-                    float roll = .16f * Pulse(t % 7.2f, 2.15f) + .062f * response + .42f * Pulse(pet, 1.35f);
+                    // Blend a player's tap into the paw's push. Adding the
+                    // full distances can roll the yarn into the first card.
+                    amount = Mathf.Min(1, amount);
+                    float roll = Mathf.Lerp(.25f * push + .062f * response, .42f, Pulse(pet, 1.35f));
                     offset.x = roll;
+                    offset.z = .3f * push;
                     euler.z = -roll / .72f * Mathf.Rad2Deg;
+                    euler.x = offset.z / .72f * Mathf.Rad2Deg;
                     break;
                 case Kind.Mouse:
                     float hop = Pulse(t % 7.2f, 1.14f) + Pulse(pet, .49f);
@@ -217,7 +222,7 @@ namespace CatCard
                         float flick = Pulse(reaction - .042f * i, .63f) + 1.9f * Pulse(pet - .039f * i, .47f);
                         float yaw = (3.5f + i * .7f) * wave + (i - 2.5f) * 2.2f * flick;
                         joints[i].localRotation = rotations[i] * Quaternion.Euler(
-                            amount * (flick + .65f * (1 + wave)), 0, yaw * amount);
+                            amount * (flick + .65f * (1 + wave) + attention * .95f), 0, yaw * amount);
                     }
                     break;
                 case Kind.Bell:

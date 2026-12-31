@@ -49,6 +49,7 @@ MonoBehaviour:
   lighting: 3
   furniture: {fileID: 682838984255309380}
   props: {fileID: 8907419988082972963}
+  reachingPaw: {fileID: 8249258915330952326, guid: 56d36224a7feabd40923e904665775b1, type: 3}
   tap:
     material: 2
     effect: {fileID: 7751105703082702492}

@@ -37,13 +37,18 @@ namespace CatCard.EditorTools
             ValidateControls();
             ValidateDeck();
             ValidateRanks();
+            ValidateProgress();
+            ValidateDirectedPlay();
+            ValidateSessionUI();
             var stock = AssetDatabase.LoadAssetAtPath<Mesh>(CardMeshBuilder.AssetPath);
             Check(stock && stock.vertices.Any(v => Mathf.Abs(v.x) < .01f && Mathf.Abs(v.y) < .01f)
                 && stock.bounds.size.z > .24f, "Rebuild the flexible card mesh");
             var menuAssets = AssetDatabase.GetDependencies(scenes[0]);
-            foreach (var sound in new[] { "Chirp", "Slide", "Land", "Deal", "Rustle" })
+            foreach (var sound in new[] { "Chirp", "Slide", "Land", "Deal", "Rustle", "CollarBell",
+                "CardLiftA", "CardLiftB", "CardBrushA", "CardBrushB", "CardPlaceA", "CardPlaceB", "CardStackA", "CardStackB" })
                 Check(menuAssets.Contains("Assets/Audio/" + sound + ".wav"), "Missing sound: " + sound);
-            Check(menuAssets.Contains("Assets/Audio/WindowBossa.ogg"), "Missing music loop");
+            foreach (var loop in new[] { "WindowBossa", "WindowRain", "GardenLeaves", "BlanketPurr", "SillCrickets" })
+                Check(menuAssets.Contains("Assets/Audio/" + loop + ".ogg"), "Missing loop: " + loop);
             foreach (var guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Shaders" }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
@@ -104,6 +109,8 @@ namespace CatCard.EditorTools
             var hand = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "Hand.prefab").GetComponent<HandUI>();
             Check(hand && hand.swap && hand.submit && hand.byRank && hand.bySuit &&
                 hand.byRank != hand.bySuit && hand.rankMark && hand.suitMark && hand.tip && hand.points && hand.cardName, "Hand actions or sorting controls");
+            Check(((RectTransform)hand.submit.transform).anchoredPosition.x < -200 &&
+                ((RectTransform)hand.swap.transform).anchoredPosition.x > 200, "Play left, sort middle, exchange right");
             var sort = hand.byRank.transform.parent;
             Check(sort != hand.transform && sort == hand.bySuit.transform.parent &&
                 sort.GetComponentsInChildren<TMP_Text>(true).Any(t => t.text == "理牌" && t.enabled && !t.raycastTarget),
@@ -147,8 +154,12 @@ namespace CatCard.EditorTools
             var deck = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<CardDeck>();
             Check(deck && deck.Count == RummyRules.DeckSize && deck.GetComponentsInChildren<CardView>().Length == deck.Count,
                 "Incomplete gallery");
-            Check(AssetDatabase.GetDependencies(path).Contains("Assets/Art/Cards/Preview.mat"),
+            var assets = AssetDatabase.GetDependencies(path);
+            Check(assets.Contains("Assets/Materials/Cards/Preview.mat"),
                 "Missing preview material on the Addressable deck");
+            foreach (var print in new[] { "Linen", "Slot", "Portraits/Plates", "Portraits/J_Parts",
+                "Portraits/Q_Parts", "Portraits/K_Parts" })
+                Check(assets.Contains("Assets/Art/Cards/" + print + ".png"), "Missing deck texture: " + print);
             foreach (var suit in new[] { "Spades", "Hearts", "Diamonds", "Clubs" })
             {
                 var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Cards/Suits/" + suit + ".png");
@@ -185,6 +196,97 @@ namespace CatCard.EditorTools
             }
         }
 
+        private static void ValidateProgress()
+        {
+            var r = new RummyRound();
+            r.Toggle(17);
+            Check(r.CanExtend && r.RelatedMask == 16 && r.BorrowableMask == 16UL, "Connect the two fives to the table");
+            r.SelectHint();
+            Check(!r.CanExtend && r.Selected == 25 && r.Score == 0, "Complete the selected five without playing");
+            r.Clear();
+            r.Toggle(14);
+            r.SelectHint();
+            Check(!r.CanExtend && r.Selected == 4, "Preserve an incomplete choice without a matching play");
+            r.Clear();
+            Act(r, 36, true);
+            r.SelectHint();
+            Check(r.Selected == 63, "Prefer a winning hand");
+            var json = JsonUtility.ToJson(r.Capture());
+            Check(RummyRound.TryRestore(JsonUtility.FromJson<RoundSave>(json), out var restored) &&
+                restored.Selected == r.Selected && restored.Hand.SequenceEqual(r.Hand) &&
+                restored.Pile.SequenceEqual(r.Pile) && restored.Play() && restored.BestScore == 208 &&
+                restored.BestMultiplier == 4 && restored.Status == RoundStatus.Passed, "Resume a winning selection");
+            var snapshot = restored.Capture();
+            Check(RummyRound.TryRestore(snapshot, out var end) && end.BestScore == 208 &&
+                end.BestCombination == restored.BestCombination && end.BestMultiplier == 4, "Restore stage records");
+            snapshot.Score++;
+            Check(!RummyRound.TryRestore(snapshot, out _), "Reject damaged progress");
+            end.Retry();
+            Check(end.BestScore == 0 && end.BestMultiplier == 0 && end.Hand.SequenceEqual(new RummyRound().Hand),
+                "Retry the original deal with fresh stage records");
+            var random = new RummyRound(false, 21);
+            Check(random.OpeningSeed != -1 && random.OpeningSeed != new RummyRound(false, 21, random.OpeningSeed).OpeningSeed,
+                "First stage changes between new games");
+        }
+
+        private static void ValidateDirectedPlay()
+        {
+            var round = new RummyRound(false, 7);
+            Act(round, 164);
+            round.Toggle(1);
+            round.Toggle(27);
+            round.Toggle(40);
+            var first = round.Capture();
+            Check(first.Version == 1 && !round.Play(16, 51) && round.Selected == first.Selected &&
+                round.Hands == first.Hands && round.Score == first.Score, "Illegal target must not spend the play");
+            Check(RummyRound.TryRestore(first, out var automatic), "Resume original save");
+            automatic.Toggle(16);
+            Check(automatic.Play() && automatic.LastPlay.Total == 90 && automatic.Capture().Version == 1,
+                "Ordinary play still chooses the best score");
+            Check(round.Play(16, 3) && round.LastPlay.Total == 40 && round.Score == 84 &&
+                round.Table.Any(g => g.Length == 4 && g.All(id => RummyRules.Rank(id) == 4)),
+                "Prefer the targeted four over the higher-scoring hearts run");
+            var save = JsonUtility.FromJson<RoundSave>(JsonUtility.ToJson(round.Capture()));
+            Check(save.Version == 2 && RummyRound.TryRestore(save, out var restored) &&
+                restored.Score == round.Score && restored.Hand.SequenceEqual(round.Hand) &&
+                restored.Table.SelectMany(g => g).SequenceEqual(round.Table.SelectMany(g => g)),
+                "Resume the directed layout and score");
+            save.Version = 1;
+            Check(!RummyRound.TryRestore(save, out _), "Legacy saves cannot contain a directed play");
+        }
+
+        private static void ValidateSessionUI()
+        {
+            T Panel<T>(string name) where T : UIBase
+            {
+                string path = "Assets/Prefabs/UI/" + name + ".prefab";
+                var view = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<T>();
+                var entry = AddressableAssetSettingsDefaultObject.Settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(path));
+                Check(view && view.Layer == UILayer.Pop && entry != null && entry.address == "UI/" + name, "Popup " + name);
+                return view;
+            }
+
+            var menu = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/MainMenu.prefab").GetComponent<MainMenuUI>();
+            Check(menu.startButton && menu.continueButton && menu.newButton && menu.recordButton && menu.soundButton, "Menu session controls");
+            var result = Panel<ResultUI>("Result");
+            Check(result.card && result.stamp && result.crown && result.kitten && result.stageName && result.score &&
+                result.target && result.bestHand && result.bestPoints && result.bestMultiplier && result.remaining &&
+                result.again && result.menu, "Result card and stamp");
+            var audio = Panel<SoundUI>("Sound");
+            Check(audio.dismiss && audio.mute && audio.effects && audio.music && audio.music != audio.effects &&
+                audio.music.maxValue == 100 && audio.effects.maxValue == 100 && audio.music.handleRect &&
+                audio.effects.handleRect && audio.musicValue && audio.effectsValue &&
+                audio.music.navigation.selectOnDown == audio.effects && audio.effects.navigation.selectOnDown == audio.mute,
+                "Independent volume sliders and keyboard navigation");
+            var record = Panel<RecordUI>("Record");
+            Check(record.dismiss && record.stage && record.hand && record.factor && record.plays &&
+                record.runs && record.sets && record.multiple && record.dual && record.regroups, "Records book");
+            var confirm = Panel<NewGameUI>("NewGame");
+            Check(confirm.confirm && confirm.cancel && confirm.savedStage &&
+                confirm.cancel.navigation.selectOnRight == confirm.confirm &&
+                confirm.confirm.navigation.selectOnLeft == confirm.cancel, "Replace save confirmation");
+        }
+
         private static void ValidateRanks()
         {
             ScoredPlay EntireHand(params int[] cards)
@@ -199,15 +301,17 @@ namespace CatCard.EditorTools
             var kings = EntireHand(12, 25, 38, 51);
             Check(RummyRules.DeckSize == 52 && new RummyRound().Pile.Count == 40, "Full deck deal");
             Check(low != null && low.Run && low.Points == 6, "A starts a run and scores one");
-            Check(high != null && high.Run && high.Points == 40 && high.Total == 150, "10-J-Q-K run");
-            Check(kings != null && kings.Set && kings.Points == 40 && kings.Total == 200, "Four kings");
+            for (int id = 0; id < RummyRules.DeckSize; id++)
+                Check(RummyRules.PipValue(id) == 1 + id % 13, "A through K points: " + id);
+            Check(high != null && high.Run && high.Points == 46 && high.Total == 168, "10-J-Q-K run");
+            Check(kings != null && kings.Set && kings.Points == 52 && kings.Total == 248, "Four kings");
             Check(low.Multiplier == 2 && EntireHand(1, 14, 27).Multiplier == 2, "Three-card melds");
             Check(EntireHand(1, 2, 3, 4, 5).Multiplier == 4 && EntireHand(1, 2, 3, 4, 5, 6, 7, 8).Multiplier == 7,
                 "Long straights, including a full hand");
             Check(EntireHand(0, 1, 2, 16, 17, 18).Multiplier == 4, "Two separate runs");
             Check(EntireHand(12, 0, 1) == null && EntireHand(11, 12, 0) == null, "K cannot connect to A");
-            Check(EntireHand(10, 24, 38) == null && EntireHand(9, 23, 37) == null, "Equal scores are not equal ranks");
-            Check(EntireHand(11, 12, 13) == null && EntireHand(49, 50, 51)?.Points == 30, "Suit boundaries");
+            Check(EntireHand(10, 24, 38) == null && EntireHand(9, 23, 37) == null, "Different ranks cannot form a set");
+            Check(EntireHand(11, 12, 13) == null && EntireHand(49, 50, 51)?.Total == 92, "J-Q-K run and suit boundaries");
         }
 
         private static void ValidateTable(string name, string scene)
@@ -216,6 +320,10 @@ namespace CatCard.EditorTools
             Check(AssetDatabase.GetDependencies(scene).Contains(path), scene + " lacks " + name);
             var table = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Tabletop>();
             Check(table && table.furniture && table.props, name + " missing model anchors");
+            if (name == "Scratcher" || name == "MoonlitSill")
+                Check(table.skylight && table.skylight.name == "Skylight", name + " missing sky shadows");
+            if (name == "Blanket" || name == "MoonlitSill")
+                Check(table.reachingPaw && table.reachingPaw.name == "ReachingPaw", name + " missing guest paw");
             var materials = table.furniture.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials);
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Tables/" + name + ".png");
             Check(texture && materials.Any(m => m && m.HasProperty("_TableMap") && m.GetTexture("_TableMap") == texture),
@@ -237,7 +345,7 @@ namespace CatCard.EditorTools
                 TableAccent.Kind.Yarn, TableAccent.Kind.Feather, TableAccent.Kind.Lantern };
             Check(accents.Where(a => threaded.Contains(a.kind)).All(a => a.pathRoot &&
                 a.path.Length > 1 && a.pathRadius > 0), name + " missing touch path");
-            var air = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Tables/Air.mat");
+            var air = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Tables/Air.mat");
             var atlasMap = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Tables/Air.png");
             var renderers = table.props.GetComponentsInChildren<Renderer>(true);
             var planes = renderers.Where(r => r.sharedMaterial == air).ToArray();

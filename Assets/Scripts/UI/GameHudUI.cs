@@ -44,8 +44,10 @@ namespace CatCard.UI
             stageName.text = "0" + (r.Stage + 1) + "   " + RummyRound.Locations[r.Stage];
             target.text = r.Target.ToString();
             pile.text = r.Pile.Count.ToString();
-            if (r.Score == 0) score.text = "0";
             if (counting) return;
+            // A restored game can start with a nonzero total. Only the landing
+            // animation needs to keep the old number until the count-up starts.
+            if (!Game.Table.PlayingCards) score.text = r.Score.ToString();
             noMove = false;
             ShowCombination();
         }
@@ -55,7 +57,7 @@ namespace CatCard.UI
             var r = Game.Round;
             proposing = Game.Table.Proposing;
             shown = proposing ? Game.Table.Preview : r.LastPlay;
-            bool run = shown != null && shown.Run, set = shown != null && shown.Set;
+            bool run = false, set = false;
             if (shown == null && !proposing)
             {
                 foreach (var group in r.Table)
@@ -67,9 +69,8 @@ namespace CatCard.UI
             bool landing = Game.Table.PlayingCards;
             context.text = proposing ? "出牌预览" : landing ? "本次出牌" : shown != null ? "上次出牌" : "场上组合";
             if (shown != null && shown.Moved) context.text += " · 重组";
-            combination.text = run && set ? "顺子 + 同点组" :
-                run ? (shown != null && shown.RunCards >= 4 ? shown.RunCards + " 张顺子" : "顺子") :
-                set ? (shown?.SetCards == 4 ? "四张同点" : "同点组") : "未成组";
+            combination.text = shown?.Combination ?? (run && set ? "顺子 + 同点组" :
+                run ? "顺子" : set ? "同点组" : "未成组");
             baseScore.text = landing ? "0" : (shown?.BaseScore ?? 0).ToString();
             multiplier.text = landing ? "1" : (shown?.Multiplier ?? 1).ToString();
             Message("");

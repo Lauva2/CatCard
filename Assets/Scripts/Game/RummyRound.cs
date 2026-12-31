@@ -5,12 +5,26 @@ namespace CatCard
 {
     public enum RoundStatus { Playing, Passed, Failed }
 
+    [Serializable]
+    public sealed class RoundSave
+    {
+        public int Version, Stage, Selected, Score, Hands, Swaps;
+        public int[] Seeds, Actions;
+    }
+
     public sealed class RummyRound
     {
         public static readonly string[] Locations = { "窗台午后", "毛线小巷", "屋顶派对" };
         private static readonly int[] Goals = { 150, 250, 400 };
         public const int HandSize = 8;
-        private readonly int[] seeds = new int[3];
+        private const int StartingHands = 4, StartingSwaps = 3;
+        private const int MaskLimit = 1 << HandSize;
+        private readonly int[] seeds;
+        // Positive actions are plays, negative masks are exchanges, zero is a redraw.
+        private readonly List<int> actions = new List<int>(StartingHands + StartingSwaps);
+        private readonly Dictionary<int, ScoredPlay> targets = new Dictionary<int, ScoredPlay>();
+        private ulong tableIds;
+        private ScoredPlay hint, best;
 
         // Each seed has a verified route under the current scoring rules.
         // The seed bank depends on the deck order, initial draw and shuffle algorithm.
@@ -40,8 +54,12 @@ namespace CatCard
         };
 
         public int Stage { get; private set; }
+        public int OpeningSeed => seeds[0];
         public int Target => Goals[Stage];
         public int Score { get; private set; }
+        public int BestScore => best?.Total ?? 0;
+        public string BestCombination => best?.Combination ?? "";
+        public int BestMultiplier { get; private set; }
         public int Hands { get; private set; }
         public int Swaps { get; private set; }
         public int Selected { get; private set; }
@@ -54,16 +72,83 @@ namespace CatCard
         private Dictionary<int, ScoredPlay> Moves { get; set; }
         public bool HasMoves => Moves.Count > 0;
         public bool CanPlay => Preview() != null;
+        public bool CanHint => hint != null;
+        public bool CanExtend => CanHint && hint.Mask != Selected;
+        public int RelatedMask { get; private set; }       // Hand slots
+        public ulong BorrowableMask { get; private set; } // Table card IDs
 
-        // Read the same solution Play will commit. A card dragged into the
-        // play area can be included without first changing the selection.
+        // A dragged card can be included without first changing the selection.
+        private int ProposedMask(int draggedCard)
+        {
+            if (Status != RoundStatus.Playing) return 0;
+            int index = draggedCard < 0 ? -1 : Hand.IndexOf(draggedCard);
+            return index < 0 ? Selected : Selected | (1 << index);
+        }
+
         internal ScoredPlay Preview(int draggedCard = -1)
         {
-            if (Status != RoundStatus.Playing) return null;
-            int mask = Selected;
-            int index = draggedCard < 0 ? -1 : Hand.IndexOf(draggedCard);
-            if (index >= 0) mask |= 1 << index;
-            return Moves.TryGetValue(mask, out var move) ? move : null;
+            Moves.TryGetValue(ProposedMask(draggedCard), out var move);
+            return move;
+        }
+
+        internal ScoredPlay TargetPlay(int draggedCard, int tableCard)
+        {
+            if (tableCard < 0 || tableCard >= RummyRules.DeckSize || (tableIds & (1UL << tableCard)) == 0 ||
+                !Hand.Contains(draggedCard)) return null;
+            if (RummyRules.Suit(draggedCard) != RummyRules.Suit(tableCard) &&
+                RummyRules.Rank(draggedCard) != RummyRules.Rank(tableCard)) return null;
+            var automatic = Preview(draggedCard);
+            if (automatic == null) return null;
+            int key = TargetAction(automatic.Mask, draggedCard, tableCard);
+            if (targets.TryGetValue(key, out var cached)) return cached;
+            foreach (var group in automatic.Groups)
+                if (Array.IndexOf(group, draggedCard) >= 0 && Array.IndexOf(group, tableCard) >= 0)
+                    return targets[key] = automatic;
+            // Cache failed attempts too, including a stationary drag over an impossible target.
+            return targets[key] = RummyRules.SolveTarget(Table, Hand, automatic.Mask, draggedCard, tableCard);
+        }
+
+        // Prefer the most selected cards, then the fewest additional cards.
+        private ScoredPlay Closest(int mask, bool subsetOnly)
+        {
+            ScoredPlay closest = null;
+            int kept = 0, missing = 0;
+            foreach (var move in Moves.Values)
+            {
+                int matches = RummyRules.Count(move.Mask & mask);
+                int needed = RummyRules.Count(move.Mask & ~mask);
+                if (matches == 0 || matches < kept || subsetOnly && needed != 0) continue;
+                if (matches == kept)
+                {
+                    if (needed > missing) continue;
+                    if (needed == missing && (move.Total < closest.Total ||
+                        move.Total == closest.Total && move.Mask > closest.Mask)) continue;
+                }
+                closest = move;
+                kept = matches;
+                missing = needed;
+            }
+            return closest;
+        }
+
+        internal ScoredPlay Completion(int draggedCard = -1)
+        {
+            int mask = ProposedMask(draggedCard);
+            if (mask == 0 || Moves.ContainsKey(mask)) return null;
+            var move = Closest(mask, false);
+            return move != null && (move.Mask & mask) == mask ? move : null;
+        }
+
+        internal int InvalidMask(int draggedCard = -1)
+        {
+            int mask = ProposedMask(draggedCard);
+            if (mask == 0 || Moves.ContainsKey(mask)) return 0;
+            var closest = Closest(mask, false);
+            if (closest == null) return mask;
+            if ((closest.Mask & mask) == mask) return 0;
+            // Protect a playable subset first. Otherwise keep the part that can be completed.
+            var keep = Closest(mask, true) ?? closest;
+            return mask & ~keep.Mask;
         }
 
         public ScoredPlay LastPlay { get; private set; }
@@ -73,12 +158,85 @@ namespace CatCard
         public bool CanRedraw => Status == RoundStatus.Playing && Moves.Count == 0 &&
                                  Swaps == 0 && Hands > 1 && Pile.Count > 0;
 
-        public RummyRound(bool tutorial = true, int? randomSeed = null)
+        public RummyRound(bool tutorial = true, int? randomSeed = null, int avoidSeed = -1)
         {
             var random = randomSeed.HasValue ? new Random(randomSeed.Value) : new Random();
-            for (int i = 0; i < seeds.Length; i++) seeds[i] = Deals[i][random.Next(Deals[i].Length)];
+            seeds = new int[Deals.Length];
+            for (int i = 0; i < seeds.Length; i++)
+            {
+                var options = Deals[i];
+                int skip = i == 0 ? Array.IndexOf(options, avoidSeed) : -1;
+                int index = random.Next(skip < 0 ? options.Length : options.Length - 1);
+                if (skip >= 0 && index >= skip) index++;
+                seeds[i] = options[index];
+            }
             if (tutorial) seeds[0] = -1;
             Deal();
+        }
+
+        private RummyRound(int[] savedSeeds, int stage)
+        {
+            seeds = (int[])savedSeeds.Clone();
+            Stage = stage;
+            Deal();
+        }
+
+        // V1 actions stay unchanged. Only directed plays need V2, with the
+        // one-based card pair above the original eight hand-slot bits.
+        private static int TargetAction(int mask, int draggedCard, int tableCard) =>
+            ((draggedCard * RummyRules.DeckSize + tableCard + 1) << HandSize) | mask;
+
+        private static int SaveVersion(IReadOnlyList<int> log)
+        {
+            for (int i = 0; i < log.Count; i++) if (log[i] >= MaskLimit) return 2;
+            return 1;
+        }
+
+        public RoundSave Capture() => new RoundSave
+        {
+            Version = SaveVersion(actions), Stage = Stage, Seeds = (int[])seeds.Clone(), Actions = actions.ToArray(),
+            Selected = Selected, Score = Score, Hands = Hands, Swaps = Swaps
+        };
+
+        public static bool TryRestore(RoundSave save, out RummyRound round)
+        {
+            round = null;
+            if (save == null || save.Stage < 0 || save.Stage >= Deals.Length ||
+                save.Seeds == null || save.Seeds.Length != Deals.Length || save.Actions == null ||
+                save.Actions.Length > StartingHands + StartingSwaps || save.Version != SaveVersion(save.Actions))
+                return false;
+            for (int i = 0; i < Deals.Length; i++)
+            {
+                if (i == 0 && save.Seeds[i] == -1) continue;
+                if (Array.IndexOf(Deals[i], save.Seeds[i]) < 0) return false;
+            }
+
+            // Derive the deck, board, score and records from the same rules used in play.
+            var restored = new RummyRound(save.Seeds, save.Stage);
+            foreach (int action in save.Actions) if (!restored.Replay(action)) return false;
+            if (restored.Score != save.Score || restored.Hands != save.Hands || restored.Swaps != save.Swaps ||
+                save.Selected < 0 || save.Selected >= (1 << restored.Hand.Count) ||
+                save.Selected != 0 && (restored.Status != RoundStatus.Playing || restored.CanRedraw)) return false;
+            restored.SetSelection(save.Selected);
+            round = restored;
+            return true;
+        }
+
+        private bool Replay(int action)
+        {
+            int limit = 1 << Hand.Count;
+            if (action <= -limit) return false;
+            if (action >= MaskLimit)
+            {
+                int pair = (action >> HandSize) - 1;
+                int draggedCard = pair / RummyRules.DeckSize;
+                int tableCard = pair % RummyRules.DeckSize;
+                Selected = action & (MaskLimit - 1);
+                return Selected < limit && IsSelected(draggedCard) && Play(draggedCard, tableCard);
+            }
+            if (action >= limit) return false;
+            Selected = Math.Abs(action);
+            return action > 0 ? Play() : Swap(action == 0);
         }
 
         public void Advance()
@@ -92,10 +250,11 @@ namespace CatCard
 
         private void Deal()
         {
-            Hands = 4;
-            Swaps = 3;
-            Score = Selected = 0;
-            LastPlay = null;
+            Hands = StartingHands;
+            Swaps = StartingSwaps;
+            Score = BestMultiplier = 0;
+            LastPlay = best = null;
+            actions.Clear();
             Hand.Clear();
             Pile.Clear();
             drawn.Clear();
@@ -137,12 +296,15 @@ namespace CatCard
 
         private void Evaluate()
         {
-            Selected = 0;
+            targets.Clear();
+            tableIds = 0;
+            foreach (var group in Table) tableIds |= CardBits(group);
             Status = Score >= Target ? RoundStatus.Passed : Hands <= 0 ? RoundStatus.Failed : RoundStatus.Playing;
             Moves = Status == RoundStatus.Playing
                 ? RummyRules.Solve(Table, Hand) : new Dictionary<int, ScoredPlay>();
             if (Status == RoundStatus.Playing && Moves.Count == 0 &&
                 (Pile.Count == 0 || Swaps == 0 && !CanRedraw)) Status = RoundStatus.Failed;
+            SetSelection(0);
         }
 
         public bool IsSelected(int card)
@@ -154,34 +316,92 @@ namespace CatCard
         public void Toggle(int card)
         {
             int index = Hand.IndexOf(card);
-            if (index >= 0 && Status == RoundStatus.Playing && !CanRedraw) Selected ^= 1 << index;
+            if (index >= 0) SelectMask(Selected ^ (1 << index));
         }
 
-        public void Clear() => Selected = 0;
+        internal void SelectMask(int mask)
+        {
+            if (Status != RoundStatus.Playing || CanRedraw || mask < 0 || mask >= (1 << Hand.Count)) return;
+            if (mask != Selected) SetSelection(mask);
+        }
+
+        public void Clear() => SetSelection(0);
 
         public void SelectHint()
         {
-            ScoredPlay best = null;
-            foreach (var pair in Moves)
-            {
-                if ((pair.Key & Selected) != Selected) continue;
-                if (best == null || RummyRules.Count(pair.Key) < RummyRules.Count(best.Mask) ||
-                    RummyRules.Count(pair.Key) == RummyRules.Count(best.Mask) && pair.Value.Total > best.Total)
-                    best = pair.Value;
-            }
-            Selected = best?.Mask ?? 0;
+            if (CanExtend) SetSelection(hint.Mask);
         }
 
-        public bool Play()
+        private bool BetterHint(ScoredPlay move)
         {
-            var move = Preview();
+            if (hint == null) return true;
+            bool wins = Score + move.Total >= Target;
+            if (wins != (Score + hint.Total >= Target)) return wins;
+            if (move.Multiplier != hint.Multiplier) return move.Multiplier > hint.Multiplier;
+            if (move.Total != hint.Total) return move.Total > hint.Total;
+            int count = RummyRules.Count(move.Mask), other = RummyRules.Count(hint.Mask);
+            return count != other ? count < other : move.Mask < hint.Mask;
+        }
+
+        // A minimal completion can require a second group to keep displaced old cards legal.
+        private bool MinimalCompletion(int mask)
+        {
+            foreach (int other in Moves.Keys)
+                if (other != mask && (other & Selected) == Selected && (other & mask) == other) return false;
+            return true;
+        }
+
+        private static ulong CardBits(int[] group)
+        {
+            ulong bits = 0;
+            foreach (int id in group) bits |= 1UL << id;
+            return bits;
+        }
+
+        // Check the cached solutions only when the selection or deal changes.
+        private void SetSelection(int mask)
+        {
+            Selected = mask;
+            hint = null;
+            RelatedMask = 0;
+            BorrowableMask = 0;
+            ulong selectedIds = 0, related = 0;
+            for (int i = 0; i < Hand.Count; i++)
+                if ((Selected & (1 << i)) != 0) selectedIds |= 1UL << Hand[i];
+            foreach (var move in Moves.Values)
+            {
+                if ((move.Mask & Selected) != Selected) continue;
+                if (BetterHint(move)) hint = move;
+                if (Selected == 0) continue;
+                bool required = MinimalCompletion(move.Mask);
+                foreach (var group in move.Groups)
+                {
+                    ulong ids = CardBits(group);
+                    if (!required && (ids & selectedIds) == 0) continue;
+                    related |= ids;
+                    BorrowableMask |= ids & move.MovedMask;
+                }
+            }
+            for (int i = 0; i < Hand.Count; i++)
+                if ((related & ~selectedIds & (1UL << Hand[i])) != 0) RelatedMask |= 1 << i;
+        }
+
+        public bool Play() => Commit(Preview());
+
+        public bool Play(int draggedCard, int tableCard) => Commit(TargetPlay(draggedCard, tableCard), draggedCard, tableCard);
+
+        private bool Commit(ScoredPlay move, int draggedCard = -1, int tableCard = -1)
+        {
             if (move == null) return false;
+            actions.Add(draggedCard < 0 ? move.Mask : TargetAction(move.Mask, draggedCard, tableCard));
             Hands--;
             Score += move.Total;
+            if (move.Total > BestScore) best = move;
+            BestMultiplier = Math.Max(BestMultiplier, move.Multiplier);
             LastPlay = move;
             Table = move.Groups;
             for (int i = Hand.Count - 1; i >= 0; i--)
-                if ((Selected & (1 << i)) != 0) Hand.RemoveAt(i);
+                if ((move.Mask & (1 << i)) != 0) Hand.RemoveAt(i);
             if (Hands > 0 && Score < Target) Draw();
             else drawn.Clear();
             Evaluate();
@@ -192,6 +412,7 @@ namespace CatCard
         {
             if (redraw ? !CanRedraw : !CanSwap) return false;
             int mask = redraw ? (1 << Math.Min(Hand.Count, Pile.Count)) - 1 : Selected;
+            actions.Add(redraw ? 0 : -mask);
             if (redraw) Hands--; else Swaps--;
             drawn.Clear();
             for (int i = 0; i < Hand.Count; i++)

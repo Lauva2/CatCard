@@ -14,6 +14,7 @@ from furniture import desk, scratcher, blanket, sill
 from preview import animate
 
 ASSETS = ROOT / "Assets" / "Art" / "Tables"
+MODELS = ROOT / "Assets" / "Models"
 SOURCE = ROOT / "ArtSource" / "CatCardTables.blend"
 STAGES = dict(Desk=desk, Scratcher=scratcher, Blanket=blanket, MoonlitSill=sill)
 
@@ -111,7 +112,7 @@ def build():
         bpy.ops.object.select_all(action='SELECT')
         print('CATCARD', name, len(scene.objects), 'parts,', sum(len(o.data.vertices) for o in scene.objects if o.type == 'MESH'), 'vertices')
         if not exports or name in exports:
-            bpy.ops.export_scene.fbx(filepath=str(ASSETS / (name + '.fbx')), use_selection=True,
+            bpy.ops.export_scene.fbx(filepath=str(MODELS / (name + '.fbx')), use_selection=True,
                 object_types={'EMPTY','MESH','ARMATURE'}, axis_forward='-Z', axis_up='Y',
                 apply_scale_options='FBX_SCALE_UNITS', apply_unit_scale=True,
                 use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False,

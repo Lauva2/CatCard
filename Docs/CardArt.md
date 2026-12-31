@@ -13,23 +13,38 @@
 | 角标 | [Ranks.svg](../ArtSource/Cards/Ranks.svg) 与 [Ranks](../Assets/Art/Cards/Ranks) | 13 个独立的白色透明底字形，无需安装字体 |
 | 花色 | [Suits.svg](../ArtSource/Cards/Suits.svg)、[Suits](../Assets/Art/Cards/Suits) 和 [Aces](../Assets/Art/Cards/Aces) | 黑桃带胡须，红桃眯眼，方块眨眼，梅花露出两只爪子。A 的大图标分别是鱼、毛线球、纸箱和爪印 |
 | 人头牌 | [Court.svg](../ArtSource/Cards/Court.svg) 与 [Portraits](../Assets/Art/Cards/Portraits) | 金边底框与三张独立透明底肖像 |
-| 正面 | [Faces](../Assets/Art/Cards/Faces) 和 [Materials](../Assets/Art/Cards/Materials) | 每张卡对应一张 576 × 816 PNG 和一份印刷材质 |
+| 正面 | [Faces](../Assets/Art/Cards/Faces) 和 [Materials](../Assets/Materials/Cards) | 每张卡对应一张 576 × 816 PNG 和一份印刷材质 |
 | 牌背 | [Back.svg](../ArtSource/Cards/Back.svg) 与 [Back.png](../Assets/Art/Cards/Back.png) | 共用的深青色猫咪牌背 |
 
-游戏通过 Addressables 加载 `Cards/Deck`，再从中按牌号取出对应预制体。牌面直接使用材质上的 `_Face`、`_Back`。游戏中只更新位置、纸张形变、光泽和选中效果。[整副牌预览图](../Assets/Art/Cards/Faces.png)仅用来检查印刷效果。
+游戏通过 Addressables 加载 `Cards/Deck`，再从中按牌号取出对应预制体。牌面直接使用材质上的 `_Face`、`_Back`。[整副牌预览图](../Assets/Art/Cards/Faces.png)仅用来检查印刷效果。
+
+## 印刷与动作
+
+- 整副牌共用 [Linen.png](../Assets/Art/Cards/Linen.png) 的灰度纹理，关闭 sRGB，开启多级纹理。纸边分为象牙色表层和较深的夹芯。[纸面着色器](../Assets/Shaders/CardPaper.shader)根据弯曲法线、视线和窗光调整反射。
+- [CourtParts.svg](../ArtSource/Cards/CourtParts.svg) 用 576 × 816 印刷坐标描述切线、衣领遮挡和眨眼动作。[court.cjs](../Tools/CardArt/court.cjs) 在印刷图左上角往右 80、往下 112 像素处截取 416 × 512 区域，导出三张 2 × 2 部件图集。J、K 移动后露出的四种花色底框保存在 [Plates.png](../Assets/Art/Cards/Portraits/Plates.png)。
+- [CourtMotion](../Assets/Scripts/Table/CourtMotion.cs) 控制悬停和计分动作。[CourtPrint](../Assets/Shaders/CourtPrint.cginc) 只移动相应的部件。J 的耳朵错开抖动，头部绕脖颈转动。Q 依次半闭眼、闭眼、睁眼，胸毛轻抬。K 抬头，瞳孔和高光一起跟随指针。动作结束后回到原印刷面，角标、外框和前爪始终固定。
+- [Slot.svg](../ArtSource/Cards/Slot.svg) 导出为缺牌虚线，绑定在 [Preview](../Assets/Materials/Cards/Preview.mat)。缺牌位置只用这张纹理，不显示牌面。
 
 ## 花色与余牌
 
 每个花色都有外轮廓、表情和 A 牌徽记三层。以黑桃为例，`Spades` 定义轮廓，`Spades-cat` 是镂空的表情，`Spades-detail` 是鱼。表情从油墨中挖空，反白印在宫廷牌和透明图标上也能看清。2 至 10 沿用扑克牌的点位和方向。
 
-余牌面板 [Stock.prefab](../Assets/Prefabs/UI/Stock.prefab) 使用同一套字形和花色离线印制的 [52 张缩略牌](../Assets/Art/Interface/StockFaces.png)。每行 13 个固定位置，游戏只根据牌堆余量显示对应的格子。桌面试排复用原始牌面和 [半透明材质](../Assets/Art/Cards/Preview.mat)。
+余牌面板 [Stock.prefab](../Assets/Prefabs/UI/Stock.prefab) 使用同一套字形和花色离线印制的 [52 张缩略牌](../Assets/Art/Interface/StockFaces.png)。每行 13 个固定位置，游戏只根据牌堆余量显示对应的格子。桌面试排复用原始牌面和 [半透明材质](../Assets/Materials/Cards/Preview.mat)。
 
 ## 重新导出
 
 1. 修改对应原稿。[suits.json](../Tools/CardArt/suits.json) 中的 `ink` 控制角标和点阵，`background` 控制人头牌底框。保持 SVG 中的图层 ID 不变。
 2. 替换猫咪时保留透明背景，以及文件名和 Unity 的 .meta 文件。[deck.cjs](../Tools/CardArt/deck.cjs) 里的 `portraits` 按牌阶指定肖像和留白。每只猫对应四个花色。
-3. 在 `Tools/CardArt` 目录首次使用时运行 `npm ci`，之后运行 `npm run deck`。工具离线排版并输出牌面和余牌图集。修改[界面原稿](../ArtSource/Interface)后用 `npm run air` 导出按钮、计分栏和余牌底板。已有牌面可直接使用，无需运行 Node.js。
+3. 在 `Tools/CardArt` 目录首次使用时运行 `npm ci`，之后运行 `npm run deck` 和 `npm run court`。前者排版并输出牌面和余牌图集，后者导出局部部件、底框和缺牌轮廓。替换肖像后，也要核对切线和转轴。修改[界面原稿](../ArtSource/Interface)后用 `npm run air` 导出按钮、计分栏和余牌底板。已有牌面可直接使用，无需运行 Node.js。
 4. 回到 Unity，执行 **CatCard → Validate Scenes, UI and Scoring**。检查四排预制体和贴图对应关系后，观察手牌大小下的耳尖、爪子、角标和花色。
+
+## 纸纹原稿
+
+内置 ImageGen 生成单张灰度纸纹，保留原始 PNG。生成提示词如下。
+
+```text
+Square tiling microtexture for rendering a premium linen-finish playing card, 1024 by 1024. Orthographic macro flatbed scan, full bleed, perfectly even middle gray (RGB 128) monochrome albedo detail map. Extremely fine lightly embossed crosshatched dimples of calendered cardstock intertwined with tiny, softly visible short cotton fibers. About 75 fine tiny dimples across, high tactile detail but mild contrast, like a real satin paper playing card under very soft light. Soft random paper tooth, no direction or large-scale shading. Seamless at the edges. Completely fill the frame uniformly. No stains, perimeter, vignetting, crease, artistic brush lines, objects, shapes, text, symbols, speckles of dust, cards or printed artwork.
+```
 
 ## 首版猫咪肖像
 

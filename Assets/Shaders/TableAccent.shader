@@ -41,6 +41,15 @@ Shader "CatCard/Table accent"
                 o.world=mul(unity_ObjectToWorld,v.vertex).xyz;
                 o.normal=UnityObjectToWorldNormal(v.normal);
                 o.tint=GammaToLinearSpace(v.color.rgb);
+                // Group each house's windows in the unscaled night street.
+                // Only the distant emissive panes change, never the festoon.
+                if (_Glow > 0 && _CatWindow.w > .5 && o.world.z > 4.96 && o.world.y < .21)
+                {
+                    float house = floor(.685 * o.world.x / max(.1, _CatLamp.x) + .02);
+                    float phase = house * 2.4 + step(5.5, o.world.z);
+                    float lit = smoothstep(-.78,-.55, sin(phase + .238 * _CatWindow.x));
+                    o.tint *= lerp(1, .042 + 1.14 * lit, saturate(_CatRoom.x * _CatRoom.y));
+                }
                 o.uv=v.uv;
                 TRANSFER_SHADOW(o)
                 return o;

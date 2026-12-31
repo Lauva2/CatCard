@@ -17,6 +17,21 @@ MonoBehaviour:
     m_SerializedData: []
   m_GUID: a80d05aa0072c454d8a7355fe6aca8d9
   m_SerializeEntries:
+  - m_GUID: b782a3bff172e4a499d281e22abba262
+    m_Address: UI/NewGame
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 57dc90d64148d4f43b79b1c8b17e65e5
+    m_Address: UI/Record
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a61f812cc320c2d41bacb490e0d061c8
+    m_Address: UI/Sound
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 44ec1737017ba274fbb4c967975115eb
     m_Address: UI/Curtain
     m_ReadOnly: 0

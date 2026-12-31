@@ -12,6 +12,9 @@ namespace CatCard.UI
     {
         public MeshRenderer model;
         public bool kitten;
+        internal System.Action DisabledPress;
+        [SerializeField, Tooltip("让共用的按键模型贴合当前点击区域")]
+        private bool fitToRect;
 
         private static readonly int Touch = Shader.PropertyToID("_Touch");
         private static readonly Quaternion FaceUp = Quaternion.LookRotation(Vector3.up, Vector3.forward);
@@ -53,6 +56,11 @@ namespace CatCard.UI
             sign = data.position.x < rect.position.x ? -1 : 1;
             var game = GameManager.Instance;
             if (!game) return;
+            if (button && !button.IsInteractable() && DisabledPress != null)
+            {
+                DisabledPress();
+                return;
+            }
             if (kitten) game.Sound.Touch(TableAccent.Kind.Kitten);
             else game.Sound.TapKey();
         }
@@ -107,14 +115,15 @@ namespace CatCard.UI
             float pitch = 7 + hover * 1.5f - push * 3.5f;
             var rotation = Quaternion.Euler(-pitch, -angle, 0);
             var away = rotation * Vector3.forward;
-            float height = .012f * (-bounds.min.z + bounds.extents.y * away.y + 1 + hover * 3 - push * 2);
+            Vector2 fit = fitToRect ? rect.rect.size / (Vector2)bounds.size : Vector2.one;
+            float height = .012f * (-bounds.min.z + bounds.extents.y * fit.y * away.y + 1 + hover * 3 - push * 2);
             Vector3 p = ray.GetPoint((height - ray.origin.y) / ray.direction.y);
             float depth = Vector3.Dot(table.transform.forward, p - table.transform.position);
             float unit = 2 * depth / (table.projectionMatrix.m11 * Screen.height);
             float slope = (screen.y - .5f * Screen.height) * unit / depth;
             float vertical = Vector3.Dot(table.transform.up - table.transform.forward * slope, away);
             model.transform.SetPositionAndRotation(p, rotation * FaceUp);
-            model.transform.localScale = unit * rect.lossyScale.x * new Vector3(1, 1 / vertical, 1);
+            model.transform.localScale = unit * rect.lossyScale.x * new Vector3(fit.x, fit.y / vertical, 1);
             material.SetVector(Touch, new Vector4(hover, push, disabled ? 1 : 0, 0));
             model.SetPropertyBlock(material);
         }

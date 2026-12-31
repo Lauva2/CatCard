@@ -132,6 +132,7 @@ MonoBehaviour:
   lighting: 0
   furniture: {fileID: 2073972031731517545}
   props: {fileID: 9077346090856448362}
+  skylight: {fileID: 2800000, guid: e36ff985f24c42c3abd859786366f9b6, type: 3}
   tap:
     material: 1
     effect: {fileID: 7798409898711951972}

@@ -24,6 +24,8 @@ Shader "CatCard/Tabletop"
             float4 _TableMap_TexelSize, _Tint;
             float _Relief, _Reflection, _Detail;
             float4 _CatContact[10];
+            sampler2D _SkyMask;
+            float4 _SkyPass; // centre XZ, signed intensity (shadow or reflection), wing span
 
             // Distance to the nearest point of a projected line segment. Points
             // use a zero-length segment. Blend at joints without double shadows.
@@ -85,6 +87,16 @@ Shader "CatCard/Tabletop"
                 float3 reflection = normalize(_WorldSpaceLightPos0.xyz+normalize(UnityWorldSpaceViewDir(i.world)));
                 float highlight = pow(saturate(dot(n,reflection)),32) * _Reflection * visible;
                 float3 paper = lerp(soft,base,detail) * _Tint.rgb * i.tint;
+                // Project the two prints on the wood only. A flying shadow
+                // interrupts the sun, leaving ambient and indirect light intact.
+                UNITY_BRANCH if (_SkyPass.z < 0)
+                {
+                    float2 offset = p - _SkyPass.xy;
+                    float2 bird = float2(dot(offset,float2(.95,-.32)),dot(offset,float2(.32,.95)));
+                    float2 mask = float2(.5,.625) + bird * float2(.39,.4 / _SkyPass.w);
+                    mask.y = max(.25, mask.y);
+                    visible *= saturate(1 + .76 * _SkyPass.z * tex2D(_SkyMask,mask).a);
+                }
                 float3 light = roomLight(i.world,n,visible);
                 float3 color = paper * light + highlight * _LightColor0.rgb;
                 float sunset = saturate(-_CatWindow.y);
@@ -109,6 +121,14 @@ Shader "CatCard/Tabletop"
                 float sound = smoothstep(2.95,4.64,p.y)*smoothstep(6.45,7.86,p.x);
                 float shade = lerp(max(header,cards*.65),sound,sunset);
                 color *= (1-.25*edge-.13*shade)/(1+dot(color,lum)*(.89+5.15*shade));
+                UNITY_BRANCH if (_SkyPass.z > 0)
+                {
+                    float2 offset = p - _SkyPass.xy;
+                    float2 trail = float2(dot(offset,float2(.91,.417)),dot(offset,float2(-.417,.91)));
+                    float2 mask = .125 + trail * .45;
+                    mask.y = min(.25, mask.y);
+                    color += _SkyPass.z * tex2D(_SkyMask,mask).a * float3(.22,.36,.52);
+                }
                 color *= 1-contactShade(i.world.xz)*smoothstep(-.5,0,i.world.y);
                 return float4(color,1);
             }

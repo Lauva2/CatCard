@@ -14,5 +14,8 @@ function print(folder, files) {
   }
 }
 
-print('Tables', ['Air', 'Tap'])
-print('Interface', ['HandAction', 'HandSort', 'StockPanel', 'Tally', 'Rulebook', 'CardTag', 'PointTag'])
+print('Tables', ['Air', 'Tap', 'Skylight', 'TabbyArm'])
+print('Interface', [
+  'HandAction', 'HandSort', 'StockPanel', 'Tally', 'Rulebook', 'CardTag', 'PointTag',
+  'RecordBook', 'PawKnob', 'ResultCard', 'ResultStamp', 'ResultCrown', 'ResultMenu'
+])

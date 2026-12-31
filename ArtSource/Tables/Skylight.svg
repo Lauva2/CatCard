@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Swallow shadow and reflected shooting star • alpha atlas</title>
+  <defs>
+    <filter id="penumbra" x="-30%" width="160%" y="-30%" height="160%">
+      <feGaussianBlur stdDeviation="5.8"/>
+    </filter>
+    <filter id="haze" x="-25%" width="150%" y="-200%" height="500%">
+      <feGaussianBlur stdDeviation="3.2"/>
+    </filter>
+    <radialGradient id="halo">
+      <stop stop-color="white"/>
+      <stop offset=".25" stop-color="white" stop-opacity=".2"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trail">
+      <stop stop-color="white"/>
+      <stop offset=".43" stop-color="white" stop-opacity=".41"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="white" filter="url(#penumbra)" d="M43 69Q81 82 108 83Q118 46 82 15Q137 29 145 82Q167 80 174 92L186 96L174 100Q167 112 145 110Q137 163 82 177Q118 146 108 109Q81 110 43 123L75 96Z"/>
+  <path fill="url(#trail)" filter="url(#haze)" opacity=".55" d="M32 218L247 224L32 230Z"/>
+  <path fill="url(#trail)" d="M32 222L247 224L32 226Z"/>
+  <circle cx="32" cy="224" r="28" fill="url(#halo)"/>
+  <path fill="white" d="M32 207Q34 222 47 224Q34 226 32 241Q30 226 17 224Q30 222 32 207Z"/>
+</svg>

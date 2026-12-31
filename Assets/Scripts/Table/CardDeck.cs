@@ -9,6 +9,12 @@ namespace CatCard
 
         [SerializeField] private CardView[] cards;
         [SerializeField] private Material previewPaper;
+        [SerializeField] private Texture2D linen;
+        [SerializeField] private Texture2D portraitPlates;
+        [SerializeField] private Texture2D[] portraitParts;
+        internal Texture2D Linen => linen;
+        internal Texture2D Plates => portraitPlates;
+        internal Texture2D Parts(int rank) => portraitParts[rank - 11];
         internal Material PreviewPaper => previewPaper;
         public int Count => cards?.Length ?? 0;
         public CardView this[int id] => cards[id];

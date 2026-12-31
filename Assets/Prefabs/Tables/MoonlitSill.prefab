@@ -132,6 +132,8 @@ MonoBehaviour:
   lighting: 2
   furniture: {fileID: 6264292626608667331}
   props: {fileID: 1329396845602025150}
+  skylight: {fileID: 2800000, guid: e36ff985f24c42c3abd859786366f9b6, type: 3}
+  reachingPaw: {fileID: 8249258915330952326, guid: 56d36224a7feabd40923e904665775b1, type: 3}
   tap:
     material: 3
     effect: {fileID: 8335965708903150027}

@@ -14,17 +14,19 @@ namespace CatCard.UI
             resume.onClick.AddListener(Hide);
             rules.onClick.AddListener(Game.Rules);
             hint.onClick.AddListener(() => { Hide(); Game.Hint(); });
-            sound.onClick.AddListener(() => { Game.Sound.ToggleMute(); muted.enabled = Game.Sound.Muted; });
+            sound.onClick.AddListener(Game.AudioSettings);
             restart.onClick.AddListener(Game.Retry);
             menu.onClick.AddListener(Game.ReturnToMenu);
         }
 
         protected override void OnOpen(object data)
         {
-            muted.enabled = Game.Sound.Muted;
+            RefreshSound();
             var r = Game.Round;
-            hint.interactable = r.Selected != 0 || r.HasMoves;
-            hintText.text = r.Selected != 0 ? "取消选择" : "提示";
+            hint.interactable = r.CanExtend;
+            hintText.text = r.Selected != 0 ? "补全" : "提示";
         }
+
+        internal void RefreshSound() => muted.enabled = Game.Sound.Muted;
     }
 }

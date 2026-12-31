@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 816">
+  <title>Portrait cut lines and blink drawings in 576 × 816 print coordinates</title>
+  <defs>
+    <!-- The black silk ribbon sits in front of the chin. The ear roots tuck
+         under the hair at the temples, with enough overlap for a small turn. -->
+    <clipPath id="J-head">
+      <path d="M96 355L153 329L182 332L183 317L197 323L192 302L204 305L208 284L218 287L220 264L227 245L236 240L241 222L317 225L348 240L360 273L368 267L374 282L386 281L382 292L399 306L407 326L433 321L451 368L379 405L352 409L343 437L325 455L227 435L221 419L143 412Z"/>
+    </clipPath>
+    <clipPath id="J-left">
+      <path d="M93 130H240V223L249 254L226 281L222 302L207 314L193 328L178 345L151 342L138 334H93Z"/>
+    </clipPath>
+    <clipPath id="J-right">
+      <path d="M474 125H337V214L328 256L343 274L365 294L381 307L394 332L418 338L442 327H474Z"/>
+    </clipPath>
+    <clipPath id="J-ribbon">
+      <path d="M94 456H212L215 424L222 421Q232 432 265 438Q291 442 319 452L328 439L345 432L356 431L363 417L394 388L463 384L490 559V618H94Z"/>
+    </clipPath>
+    <g id="J-neck">
+      <path fill="#35241e" d="M226 393Q293 428 350 390L340 464H236Z"/>
+      <path fill="#ecd6c3" d="M232 396H344L333 441L313 457L249 450Z"/>
+    </g>
+
+    <!-- The ruff overlaps the velvet. Its tips end just above the necklace. -->
+    <clipPath id="Q-ruff">
+      <path d="M152 447L181 426L201 419L229 427L255 442L284 439L298 431L314 417L384 409L400 464L381 488L374 502L351 504L341 519L335 510L331 503L320 514L300 522L283 521L271 523L249 518L229 506L216 515L205 522L194 510L184 493L156 481Z"/>
+    </clipPath>
+    <g id="Q-half">
+      <path fill="#f6d6b8" d="M212 321Q238 320 249 337L254 357Q228 346 215 333Z"/>
+      <path fill="#f9dfc1" d="M290 369Q309 335 336 344L346 354Q330 353 316 362L293 371Z"/>
+      <path fill="#512c1f" d="M213 326Q227 339 239 344L254 352L254 358Q223 348 213 326ZM292 370Q310 353 332 349L346 353L334 357Q313 359 292 370Z"/>
+    </g>
+    <g id="Q-blink">
+      <path fill="#f6d8bb" d="M209 317Q231 310 251 332L260 365L230 360L210 347Z"/>
+      <path fill="#fcdfc3" d="M283 375L301 347Q329 331 350 351L342 366L309 377Z"/>
+      <path fill="#d5a680" d="M212 327Q235 326 250 346Q232 333 212 327ZM298 366Q316 344 343 350Q317 353 298 366Z"/>
+      <path fill="#502d20" d="M210 331Q228 350 253 352Q225 357 210 331ZM289 366Q317 372 344 350Q329 375 289 366Z"/>
+      <path fill="#502d20" d="M220 341L212 340L224 346ZM338 356L347 354L334 361Z"/>
+    </g>
+    <g id="Q-brow">
+      <path fill="#e4b388" d="M215 315Q240 319 250 337Q237 325 215 315ZM306 350Q328 332 349 347Q331 339 306 350Z"/>
+    </g>
+
+    <!-- The pupils and their white catchlights travel as a pair. There is
+         a full iris underneath each, so a quick look never leaves a hole. -->
+    <clipPath id="K-head">
+      <path d="M96 130H470V430L392 426L375 422L382 445L360 458L340 472L318 482L300 480L281 485L260 477L239 470L207 453L194 442L196 425L156 425L90 429Z"/>
+    </clipPath>
+    <clipPath id="K-pupils">
+      <ellipse cx="281.5" cy="326.8" rx="9.15" ry="11.95"/>
+      <ellipse cx="370" cy="318.7" rx="7.35" ry="11.5"/>
+    </clipPath>
+    <clipPath id="K-collar">
+      <path d="M82 472L150 446L184 429L194 432L202 449L226 464L260 477L277 490L288 484L297 482L311 485L324 481L354 462L376 448L382 429L412 440L479 461V616H82Z"/>
+    </clipPath>
+    <linearGradient id="iris" x2="0" y2="1">
+      <stop stop-color="#4d6689"/>
+      <stop offset=".38" stop-color="#6786a5"/>
+      <stop offset=".48" stop-color="#94bedf"/>
+      <stop offset="1" stop-color="#b3d7ef"/>
+    </linearGradient>
+    <g id="K-eyes">
+      <path fill="url(#iris)" d="M258 329Q261 315 279 314Q296 314 300 333Q292 347 278 346Q262 344 258 329Z"/>
+      <path fill="url(#iris)" d="M357 324Q357 311 368 307Q382 308 384 322Q382 336 370 337Q361 335 357 324Z"/>
+      <path fill="#e3f7fa" opacity=".7" d="M266 335L272 340L268 340ZM278 341L281 344L276 343ZM377 330L380 327L379 332Z"/>
+    </g>
+    <g id="K-neck">
+      <path fill="#41271d" d="M188 447L205 402H368L387 449L307 507L278 503Z"/>
+      <path fill="#f4ddc4" d="M198 447L213 405H365L381 448L302 495L275 490Z"/>
+      <path fill="#d7b18e" d="M228 441L241 458L241 449L271 470L264 455L305 473L297 460L331 458L313 450L355 445L355 419H246Z"/>
+    </g>
+  </defs>
+</svg>

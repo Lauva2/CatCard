@@ -4,7 +4,14 @@ Shader "CatCard/CardPaper"
     {
         _Face ("Face", 2D) = "white" {}
         _Back ("Back", 2D) = "white" {}
+        [PerRendererData] _Linen ("Linen finish", 2D) = "gray" {}
+        [PerRendererData] _Plates ("Portrait frames", 2D) = "black" {}
+        [PerRendererData] _Parts ("Portrait pieces", 2D) = "black" {}
+        [PerRendererData] _Court ("Expression", Vector) = (0,0,0,0)
+        [PerRendererData] _Suit ("Printed suit", Float) = 0
+        [PerRendererData] _Aim ("Directed play", Float) = 0
         [PerRendererData] _Selected ("Selected", Float) = 0
+        [PerRendererData] _Link ("Matching edge", Float) = 0
         [PerRendererData] _ScoreShade ("Score shading", Float) = 0
         [PerRendererData] _Foil ("Gold reflectance", Float) = 0
         [PerRendererData] _Tally ("Score accent", Vector) = (0,0,0,0)
@@ -35,8 +42,9 @@ Shader "CatCard/CardPaper"
             #pragma fragment frag
             #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
             #include "WindowLight.cginc"
-            sampler2D _Face, _Back;
-            float _Selected, _ScoreShade, _Foil;
+            #include "CourtPrint.cginc"
+            sampler2D _Face, _Back, _Linen;
+            float _Selected, _Link, _ScoreShade, _Foil, _Aim;
             float4 _Glint, _Tally;
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float2 region : TEXCOORD1; };
             struct v2f
@@ -69,21 +77,38 @@ Shader "CatCard/CardPaper"
                 float3 baseColor;
                 if (i.uv.z > 1.5)
                 {
-                    float band = 0.06 * sin(uv.y * 20);
-                    baseColor = lerp(float3(.75,.60,.39),gold,_Selected) * (.66 + .32*ndl + band);
+                    // A narrow opaque paper core between the two ivory plies.
+                    float depth = abs(uv.y - .5);
+                    float3 stock = lerp(float3(.32,.24,.17), float3(.91,.80,.63), smoothstep(.038,.13,depth));
+                    stock *= .85 + .15*smoothstep(.27,.47,depth);
+                    baseColor = lerp(stock,gold,_Selected) * (.78 + .25*ndl);
                 }
                 else
                 {
                     baseColor = i.uv.z > .5 ? tex2D(_Back,uv).rgb : tex2D(_Face,uv).rgb;
-                    baseColor *= .86 + .16*saturate(ndl);
+                    UNITY_BRANCH if (_Court.x > 0 && i.uv.z < .5) baseColor = courtPrint(uv,baseColor);
+                    float grain = clamp(tex2D(_Linen, uv*float2(.706,1)).r - .546, -.13, .13);
+                    baseColor *= (.86 + .16*saturate(ndl)) * (1 + .91*grain);
                     float2 edge = abs(uv-.5)*float2(1,1.416667) - float2(.42,.62833);
                     float distanceToCorner = length(max(edge,0));
                     float rim = 1 - smoothstep(.053,.060, distanceToCorner);
                     baseColor = lerp(baseColor, gold, _Selected * (1-rim));
+                    // A soft cool edge is distinct from the solid gold selection.
+                    float link = _Link * smoothstep(.028, .066, distanceToCorner);
+                    baseColor = lerp(baseColor, float3(.10,.86,.72), link);
+                    baseColor += link * float3(.052,.25,.18);
+                    // A second fine inner keyline differentiates a locked drop
+                    // from an ordinary related card, including in greyscale.
+                    float key = 1 - smoothstep(.004,.011,abs(distanceToCorner-.029));
+                    float3 aimInk = _Aim > 0 ? float3(.015,.63,.40) : float3(.92,.12,.045);
+                    baseColor = lerp(baseColor, aimInk, abs(_Aim)*max(key*.84,1-rim));
                     float3 view = normalize(UnityWorldSpaceViewDir(i.world));
-                    float spec = pow(saturate(dot(normalize(view+light),n)),35);
-                    float band = saturate(1-abs(uv.x+uv.y*.38-.69-_Glint.x*.65)*3.5);
-                    baseColor += (.022*spec + _Glint.y*(.10*band*band + .075*spec)) * float3(1,.90,.72);
+                    float spec = pow(saturate(dot(normalize(view+light),n)),29);
+                    float3 reflected = reflect(-view,n);
+                    float band = saturate(1 - abs(uv.x + uv.y*.36 - .68 + reflected.x*.77
+                        + reflected.z*.36 - _Glint.x*.26)*2.38);
+                    float satin = (.022 + .045*_Glint.y)*spec + (.019 + .073*_Glint.y)*band*band;
+                    baseColor += satin * (1 + 2.5*grain) * float3(1,.92,.79);
                     baseColor += _Selected*.03*gold;
                     // Slide the reflection over the bent paper.
                     float streak = saturate(1 - abs(uv.x + .29*uv.y - _Glint.z) * 3.3);

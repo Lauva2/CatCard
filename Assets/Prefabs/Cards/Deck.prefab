@@ -278,6 +278,12 @@ MonoBehaviour:
   - {fileID: 4826670695580956350}
   - {fileID: 3122781221506432562}
   previewPaper: {fileID: 2100000, guid: 0638fb1ec8468a149a058979033ab0dc, type: 2}
+  linen: {fileID: 2800000, guid: 0fbfb7f304b024ae677c0ddc6f5546ad, type: 3}
+  portraitPlates: {fileID: 2800000, guid: 45f23e5862c9127b8df22d536a69d0c3, type: 3}
+  portraitParts:
+  - {fileID: 2800000, guid: 1327337db9f731ae785f59bf1067a058, type: 3}
+  - {fileID: 2800000, guid: 047d551b6b8b62d537c6ab321dc7c92f, type: 3}
+  - {fileID: 2800000, guid: b81bf56cc1bcbba6b2186ce7589f82e2, type: 3}
 --- !u!1001 &215256709970067410
 PrefabInstance:
   m_ObjectHideFlags: 0

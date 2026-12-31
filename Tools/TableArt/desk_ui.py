@@ -173,7 +173,7 @@ def build():
     ]
     for name,m,x,y in pieces:
         m.object(name,None,(x,y,0),surface=(100,100,0))
-    bpy.ops.export_scene.fbx(filepath=str(ROOT/'Assets/Art/Interface/DeskObjects.fbx'),
+    bpy.ops.export_scene.fbx(filepath=str(ROOT/'Assets/Models/DeskObjects.fbx'),
         object_types={'MESH'}, axis_forward='-Z', axis_up='Y', apply_scale_options='FBX_SCALE_UNITS',
         apply_unit_scale=True, use_mesh_modifiers=True, bake_anim=False,
         colors_type='SRGB', path_mode='STRIP', embed_textures=False)

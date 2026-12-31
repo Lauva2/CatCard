@@ -60,8 +60,23 @@ function portrait(r) {
 
 // Fixed-size miniatures keep every rank readable when all 52 slots are shown.
 const stock = []
-function printSuit(suit) {
+function courtPanel(suit, r) {
   const {ink, background} = palette[suit.toLowerCase()]
+  const pip = '<path fill-rule="evenodd" fill="' + ink + '" d="' +
+    cut(symbols, suit) + cut(symbols, suit + '-cat') + '"/>'
+  const indices = both(at(rank(ranks.indexOf(r), ink), 12, 18) + at(pip, 42, r === 'Q' ? 136 : 131, .53))
+  return '<rect width="360" height="510" fill="' + paper + '"/>' + indices +
+    frame.replaceAll('currentColor', background) + both(at(pip.replace(ink, paper), 180, 72, .4))
+}
+
+// Allow the motion plates to use exactly the same frame and source coordinates.
+if (require.main !== module) {
+  module.exports = {source, art, suits, at, wrap, save, portrait, courtPanel}
+  return
+}
+
+function printSuit(suit) {
+  const {ink} = palette[suit.toLowerCase()]
   // Cut the expression through the ink. The same negative space works
   // on an ivory face, a transparent icon and the reversed court print.
   const outline = cut(symbols, suit)
@@ -86,10 +101,9 @@ function printSuit(suit) {
       const slots = layouts[i + 1]
       if (slots.length !== i + 1) throw Error('Pip count for ' + r)
       center = slots.map(([x, y]) => at(pip, x, y, i < 3 ? .9 : .71, y > 255 ? 180 : 0)).join('')
-    } else {
-      center = frame.replaceAll('currentColor', background) + both(at(pip.replace(ink, paper), 180, 72, .4)) + portrait(r)
     }
-    const body = '<rect width="360" height="510" fill="' + paper + '"/>' + corners + center
+    const body = i < 10 ? '<rect width="360" height="510" fill="' + paper + '"/>' + corners + center :
+      courtPanel(suit, r) + portrait(r)
     const dst = path.join(art, 'Faces', suit, label(i) + '.png')
     save(dst, wrap(360, 510, body), 576)
     return png(fs.readFileSync(dst), 0, 0, 360, 510)

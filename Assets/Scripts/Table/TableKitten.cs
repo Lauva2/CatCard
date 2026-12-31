@@ -78,13 +78,15 @@ namespace CatCard
             float idle = time - lastLook;
             float pet = time - touched;
             float awake = Ease(reaction / .48f);
-            sleep = Mathf.Lerp(sleep, Ease((idle - 13) / 1.15f) * awake, 1 - Mathf.Exp(-dt * 12));
+            float alert = table.Attention * Mathf.Clamp01(movement);
+            sleep = Mathf.Lerp(sleep, Ease((idle - 13) / 1.15f) * awake * (1 - alert), 1 - Mathf.Exp(-dt * 12));
             float nap = sleep * Mathf.Clamp01(movement);
             float nod = Hold(reaction, .14f, .18f, .39f) * movement;
             float petting = Hold(pet, .19f, .52f, .34f) * Mathf.Clamp01(movement);
             float breath = Mathf.Lerp(Mathf.Sin(time * 2.45f), Mathf.Sin(time * 1.97f), nap) * movement;
 
             Vector2 focus = idle < 3 ? target : new Vector2(.32f, .18f * Mathf.Sin(.97f * time));
+            focus = Vector2.Lerp(focus, new Vector2(.74f, .63f), alert * Ease((idle - .38f) / .6f));
             look = Vector2.Lerp(look, focus, 1 - Mathf.Exp(-dt * 11));
             Vector2 gaze = look * ((1 - nap) * (1 - petting) * movement);
 
@@ -96,7 +98,7 @@ namespace CatCard
             art.localPosition = new Vector3(-step, -.16f * step);
             body.localPosition = bodyRest + new Vector3(0, .014f * breath);
             head.localPosition = headRest + new Vector3(.04f * gaze.x + .024f * nod - .04f * petting,
-                .024f * gaze.y + .022f * breath - .127f * nap + .086f * nod - .05f * petting);
+                .024f * gaze.y + .022f * breath - .127f * nap + .086f * nod - .05f * petting + .088f * alert);
             head.localRotation = restTilt * Quaternion.Euler(0, 0, 4.5f * gaze.y + 4 * nap - 8 * petting + 6 * nod);
             bell.localRotation = Quaternion.Euler(0, 0, 14 * Mathf.Sin(pet * 19) * petting + 14 * nod);
 
@@ -105,7 +107,7 @@ namespace CatCard
             {
                 float tick = (time + i * 2.56f) % 6.37f;
                 float flick = Mathf.Sin(26 * tick) * Mathf.Exp(-10 * tick);
-                float angle = 9 * nap - 6 * nod + 7 * petting + 13 * flick * movement;
+                float angle = 9 * nap - 6 * nod + 7 * petting + 13 * flick * movement - 7 * alert;
                 ears[i].localRotation = Quaternion.Euler(0, 0, i == 0 ? angle : -angle);
 
                 // A single wink on a successful play. Tapping and sleeping
@@ -121,13 +123,19 @@ namespace CatCard
 
             mouth.sprite = nap > .64f ? doze : pet > .075f && pet < .39f && petting > .1f ? meow : smile;
             // The paw turns edge-on as it lifts, then opens to reveal the pads.
-            float lift = Hold(pet, .21f, .43f, .31f) * Mathf.Clamp01(movement);
+            float win = table.WinTime;
+            float raise = Hold(win, .13f, .16f, .085f);
+            float pat = Hold(win - .17f, .075f, .09f, .17f) * Mathf.Clamp01(movement);
+            float lift = Mathf.Max(Hold(pet, .21f, .43f, .31f), raise) * Mathf.Clamp01(movement);
             var paw = paws[1];
             paw.sprite = lift > .62f ? beans : lift > .15f ? curl : mitten;
-            paw.transform.localPosition = pawRest + new Vector3(.35f * lift, .23f * lift + .026f * nod);
+            paw.transform.localPosition = pawRest + new Vector3(.35f * lift + .19f * pat,
+                .23f * lift + .026f * nod - .075f * pat);
+            paw.transform.localScale = new Vector3(1 + .11f * pat, 1 - .14f * pat, 1);
             paw.transform.localRotation = Quaternion.Euler(0, 0, -8 - (4 + 7 * Mathf.Sin(pet * 18)) * lift);
             ShowMark(heart, pet - .105f, .74f, movement);
-            ShowMark(glint, reaction, .48f, movement);
+            if (win < .49f) ShowMark(glint, win - .17f, .32f, movement);
+            else ShowMark(glint, reaction, .48f, movement);
             table.ContactShadow(body.position, head.position, .96f, .47f);
             table.ContactShadow(paws[0].transform.position, paw.transform.position, .47f, .59f - .22f * lift);
         }

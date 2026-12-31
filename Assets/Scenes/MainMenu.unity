@@ -265,6 +265,23 @@ MonoBehaviour:
   land: {fileID: 8300000, guid: 202fa27d54d90de41954363bbd7d5920, type: 3}
   rustle: {fileID: 8300000, guid: 5ec5ea1e94732194895d736641752ba9, type: 3}
   chirp: {fileID: 8300000, guid: 848388a73e5152647b1df11663cb764d, type: 3}
+  lift:
+    first: {fileID: 8300000, guid: 26b7cad6c0964b70b30be651df6e24d5, type: 3}
+    second: {fileID: 8300000, guid: 33b0441c3aa142a1bee784209efdfa2f, type: 3}
+  brush:
+    first: {fileID: 8300000, guid: 66f4b1c11d0e45adb4ad4aac5c57ef38, type: 3}
+    second: {fileID: 8300000, guid: 1a4f7ff6f373417c89d2265edfe700de, type: 3}
+  place:
+    first: {fileID: 8300000, guid: a8b117bd7c2d43bcb057e4a68032d76f, type: 3}
+    second: {fileID: 8300000, guid: fd30cbbcb008424eadb7e93b6f6df0d4, type: 3}
+  stack:
+    first: {fileID: 8300000, guid: bae0ddd188944da1affb83a21923b961, type: 3}
+    second: {fileID: 8300000, guid: a9677cbcf7bd46ec95a3c8b6b858871f, type: 3}
+  bell: {fileID: 8300000, guid: 90a2d956a79a40bbaf457084c98fa3de, type: 3}
+  garden: {fileID: 8300000, guid: a7eb58abb65c4208ac57e57ae36def4c, type: 3}
+  rain: {fileID: 8300000, guid: 38d37b6169aa4bb7832fd5123f096296, type: 3}
+  night: {fileID: 8300000, guid: 04abc9acbe714e6292ab078dcde8d384, type: 3}
+  purr: {fileID: 8300000, guid: 510675e9df1442d78480d2b9cbbd1da8, type: 3}
   musicLoop: {fileID: 8300000, guid: 9e7c92aecbf2ee392e6034d4250d540e, type: 3}
   musicVolume: 0.16
 --- !u!82 &334499920

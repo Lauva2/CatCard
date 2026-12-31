@@ -4,6 +4,9 @@ Shader "CatCard/Next meld"
     {
         [PerRendererData] _Face ("Face", 2D) = "white" {}
         [PerRendererData] _Glint ("Focus", Vector) = (0,0,0,0)
+        [PerRendererData] _Ghost ("Vacated position opacity", Float) = -1
+        [PerRendererData] _Missing ("Empty slot", Float) = 0
+        [NoScaleOffset] _Guide ("Empty slot print", 2D) = "white" {}
     }
     SubShader
     {
@@ -16,8 +19,9 @@ Shader "CatCard/Next meld"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
-            sampler2D _Face;
+            sampler2D _Face, _Guide;
             float4 _Glint;
+            float _Ghost, _Missing;
             struct Print { float4 pos:SV_POSITION; float3 uv:TEXCOORD0; };
 
             Print vert(appdata_full v)
@@ -33,10 +37,16 @@ Shader "CatCard/Next meld"
                 // Only the paper is translucent. Opaque ink keeps the indices
                 // readable over the wood grain and over the other cards.
                 float2 uv = i.uv.xy;
+                if (_Missing > .5) return i.uv.z > .5 ? 0 : tex2D(_Guide,uv);
                 float3 face = tex2D(_Face,uv).rgb;
                 float2 edge = abs(uv-.5)*float2(1,1.416667) - float2(.42,.62833);
                 float rim = max(step(.5, i.uv.z), smoothstep(.048,.06,length(max(edge,0))));
                 float paper = smoothstep(.58,.90,dot(face,float3(.25,.6,.15)));
+                if (_Ghost >= 0)
+                {
+                    float3 print = lerp(face, float3(.35,.95,.81), rim);
+                    return float4(print, _Ghost * lerp(1,.48,paper * (1-rim)));
+                }
                 float3 tint = lerp(face,float3(1,.86,.54),paper);
                 float opacity = lerp(.99,.52 + .20*_Glint.y,paper);
                 return float4(lerp(tint,float3(1,.58,.065),rim),lerp(opacity,.99,rim));

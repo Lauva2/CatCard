@@ -6,7 +6,7 @@ namespace CatCard
 {
     public enum HandSort { Manual, Rank, Suit }
 
-    public sealed class CardTable : MonoBehaviour
+    public sealed partial class CardTable : MonoBehaviour
     {
         [SerializeField] private Camera tableCamera;
         [SerializeField] private Light sunlight;
@@ -35,14 +35,19 @@ namespace CatCard
         private float stockDwell;
         private const float InspectDelay = .22f;
         private readonly CardView[] tableViews = new CardView[RummyRules.DeckSize];
-        private readonly CardView[] previews = new CardView[RummyRound.HandSize];
-        private int previewCount;
+        private readonly CardView[] previews = new CardView[RummyRules.DeckSize];
+        private int previewCount, ghostCount;
+        private const float GhostDuration = .62f;
+        private float ghostAge;
+        private ulong related, borrowable;
+        private float breathTime;
         internal ScoredPlay Preview { get; private set; }
         internal bool Proposing { get; private set; }
         private readonly List<int> order = new List<int>(8);
         private readonly List<int> faceUp = new List<int>(RummyRules.DeckSize);
         private readonly CardPose[] tablePoses = new CardPose[RummyRules.DeckSize];
         private ulong inFlight;
+        private float openFanIn;
         private bool scoring;
         private float scoreShade;
         private readonly bool[] present = new bool[RummyRules.DeckSize];
@@ -61,7 +66,10 @@ namespace CatCard
         private const float RockTime = .26f;
         private float hoverAge, pressedAt;
         private float cooling, travel, dragRoll, dragLean, gather;
-        private int grip;
+        private int grip, grabSlot, gapSlot;
+        private bool inserting, magnetic;
+        private float gapX;
+        private float dragWidth;
         private Vector2 origin, lastPointer, dragOffset, cursor, tilt, dragAnchor;
         private static float Scale => Mathf.Min(Screen.width / 1600f, Screen.height / 900f);
         private static Vector2 Center => new Vector2(Screen.width, Screen.height) * .5f;
@@ -75,6 +83,7 @@ namespace CatCard
             scoring = true;
             bool compact = board.Rows > 1;
             cards[id].CountPoints(new ScoreMotion(beat, compact: compact));
+            if (beat.Cue == ScoreCue.Card) cards[id].ReactToScore();
             var pose = tablePoses[id];
             pose.Location.x -= pose.CoveredEdge;
             // Use the empty space outside the rows. Allow for the card's
@@ -132,6 +141,7 @@ namespace CatCard
 
         public IReadOnlyList<int> HandOrder => order;
         public bool Dragging => dragging;
+        internal bool Holding => pressed >= 0;
         public HandSort Sorting { get; private set; }
         // The top of a raised card can already overlap the drop zone.
         private bool OverTable => dragging && cursor.y > -24 && cursor.y - origin.y > dragThreshold;
@@ -150,6 +160,7 @@ namespace CatCard
             game = manager;
             gallery = prefab;
             isMenu = menu;
+            if (menu) game.Sound.SetSurface(environment.lighting);
             if (!menu)
             {
                 for (int i = 0; i < deck.Length; i++)
@@ -186,6 +197,7 @@ namespace CatCard
         private CardView Spawn(int id)
         {
             var v = Instantiate(gallery[id], transform);
+            v.BindPrint(gallery);
             v.name = "Card " + RummyRules.Name(v.CardId);
             v.FollowTime = settleTime;
             return v;
@@ -202,6 +214,8 @@ namespace CatCard
         {
             round = play;
             SetSurface(round.Stage);
+            environment.SetProgress(round.Score, round.Target, false);
+            game.Sound.SetSurface(environment.lighting);
             order.Clear();
             Sorting = HandSort.Manual;
             inFlight = 0;
@@ -211,10 +225,36 @@ namespace CatCard
             Arrange(true);
         }
 
+        // Called directly after BeginRound, while the opening deal is still in the stock.
+        internal void RestoreOrder(int[] handOrder, HandSort mode)
+        {
+            if (handOrder == null || handOrder.Length != order.Count ||
+                mode < HandSort.Manual || mode > HandSort.Suit) return;
+            ulong seen = 0;
+            foreach (int id in handOrder)
+            {
+                if (!order.Contains(id) || (seen & (1UL << id)) != 0) return;
+                seen |= 1UL << id;
+            }
+            order.Clear();
+            order.AddRange(handOrder);
+            Sorting = mode;
+            SortSlots();
+            for (int i = 0; i < order.Count; i++) cards[order[i]].Target = HandPose(i);
+        }
+
         public void RefreshSelection()
         {
-            foreach (int id in order)
+            // A continued round deals the real board first. Showing the
+            // proposal now would leave impressions of cards still in stock.
+            if (cooling > 0) return;
+            related = 0;
+            int mask = round.RelatedMask;
+            borrowable = round.BorrowableMask;
+            for (int i = 0; i < round.Hand.Count; i++)
             {
+                int id = round.Hand[i];
+                if ((mask & (1 << i)) != 0) related |= 1UL << id;
                 var view = cards[id];
                 bool chosen = round.IsSelected(id);
                 if (chosen && !view.Chosen) view.SelectKick();
@@ -232,6 +272,7 @@ namespace CatCard
             Sorting = mode;
             SortSlots();
             game.Sound.Sort();
+            game.OrderChanged();
         }
 
         private void SortSlots()
@@ -258,6 +299,8 @@ namespace CatCard
         {
             LookAt(-1);
             ClearPreview();
+            related = borrowable = 0;
+            breathTime = 0;
             faceUp.Clear();
             System.Array.Clear(tableViews, 0, tableViews.Length);
             System.Array.Clear(present, 0, present.Length);
@@ -280,6 +323,11 @@ namespace CatCard
             // Table cards make room first. Played cards settle ahead of the refill.
             cooling = 0;
             LayoutBoard(round.Table, opening ? BoardChange.Deal : BoardChange.Resolve);
+            // The save already needs the final hand order. Until the refill flies in,
+            // centre just the surviving cards, without gaps for the unseen draws.
+            int pending = inFlight != 0 ? round.Drawn.Count : 0;
+            openFanIn = pending > 0 ? float.PositiveInfinity : 0;
+            int kept = 0;
             float refill = opening ? .185f : .14f + leaving * .013f;
             if (inFlight != 0 && round.Status != RoundStatus.Playing) cooling += .45f * speed;
             if (opening || inFlight == 0) game.Sound.Shuffle();
@@ -287,24 +335,24 @@ namespace CatCard
             for (int i = 0; i < order.Count; i++)
             {
                 int id = order[i];
-                var pose = HandPose(i);
                 if (wasInHand[id])
                 {
                     present[id] = true;
-                    cards[id].Chosen = false;
-                    cards[id].Target = pose;
+                    var view = cards[id];
+                    view.Chosen = false;
+                    view.Pointer = default;
+                    view.FollowTime = settleTime;
+                    view.Target = pending > 0 ? FanPose(kept++, order.Count - pending) : HandPose(i);
                     continue;
                 }
                 if (inFlight != 0)
                 {
-                    // Reserve the slot now, but keep the draw off the board
-                    // until the card-by-card tally has finished.
                     Get(id).gameObject.SetActive(false);
                     present[id] = true;
                     continue;
                 }
                 float delay = refill + draw++ * (opening ? dealInterval : .042f);
-                Place(id, pose, delay, dealDuration, 1.18f + .06f * i);
+                Place(id, HandPose(i), delay, dealDuration, 1.18f + .06f * i);
             }
 
             stockAge = StockDuration;
@@ -330,8 +378,13 @@ namespace CatCard
         internal void DealRefill()
         {
             scoring = false;
+            bool passed = round.Status == RoundStatus.Passed;
+            environment.SetProgress(round.Score, round.Target, passed);
+            if (passed) cooling = Mathf.Max(cooling, .5f * speed);
             // Let the edge glints finish before the first refill crosses the board.
             float lead = round.LastPlay.Multiplier >= 4 ? ScoreBeat.AwardTail * speed : 0;
+            // Open the slots as the incoming cards approach, not during the award.
+            if (openFanIn > 0) openFanIn = lead + dealDuration * .35f;
             int draw = 0;
             for (int i = 0; i < order.Count; i++)
             {
@@ -360,8 +413,17 @@ namespace CatCard
 
         private enum BoardChange { Deal, Resolve, Preview }
 
+        private void ClearGhosts()
+        {
+            for (int i = previews.Length - ghostCount; i < previews.Length; i++)
+                previews[i].gameObject.SetActive(false);
+            ghostCount = 0;
+        }
+
         private void ClearPreview()
         {
+            guideLife = 0;
+            ClearGhosts();
             for (int i = 0; i < previewCount; i++)
             {
                 tableViews[previews[i].CardId] = null;
@@ -372,21 +434,47 @@ namespace CatCard
             Proposing = false;
         }
 
-        private void UpdatePreview(int draggedCard = -1)
+        private void UpdatePreview(int draggedCard = -1, bool showGhost = true)
         {
-            var move = round.Preview(draggedCard);
+            var move = draggedCard >= 0 && aim >= 0 ? round.TargetPlay(draggedCard, aim) : round.Preview(draggedCard);
             bool proposing = draggedCard >= 0 || round.Selected != 0;
-            if (Preview == move)
+            if (Preview == move && guideLife <= 0)
             {
                 Proposing = proposing;
                 return;
             }
             LookAt(-1);
+            ulong moved = (move?.MovedMask ?? 0) & ~(Preview?.MovedMask ?? 0);
             ClearPreview();
             Proposing = proposing;
             Preview = move;
             faceUp.Clear();
+            // Record the resting places before the new layout moves them. Ghosts
+            // occupy the far end of the pool and never enter the hit-test list.
+            if (showGhost && moved != 0)
+            {
+                ghostAge = 0;
+                for (int id = 0; id < cards.Length; id++)
+                {
+                    if ((moved & (1UL << id)) == 0) continue;
+                    ghostCount++;
+                    var ghost = PreviewCopy(previews.Length - ghostCount);
+                    ghost.Preview(cards[id], gallery.PreviewPaper, tablePoses[id], true);
+                }
+            }
             LayoutBoard(move?.Groups ?? round.Table, BoardChange.Preview);
+        }
+
+        private CardView PreviewCopy(int index)
+        {
+            var copy = previews[index];
+            if (!copy)
+            {
+                copy = previews[index] = Spawn(0);
+                copy.name = "Preview " + index;
+            }
+            copy.gameObject.SetActive(true);
+            return copy;
         }
 
         private CardView PreviewSlot(int id, CardPose pose)
@@ -396,16 +484,9 @@ namespace CatCard
                 cards[id].Target = pose;
                 return cards[id];
             }
-            // Pool at most a hand's worth of copies, independent of deck size.
-            var v = previews[previewCount];
-            if (!v)
-            {
-                v = previews[previewCount] = Spawn(0);
-                v.name = "Preview " + previewCount;
-            }
-            previewCount++;
-            v.gameObject.SetActive(true);
-            v.Preview(cards[id], gallery.PreviewPaper, pose);
+            var v = PreviewCopy(previewCount++);
+            bool missing = guideLife > 0 && id != guideDrag && !round.IsSelected(id);
+            v.Preview(cards[id], gallery.PreviewPaper, pose, missing: missing);
             return v;
         }
 
@@ -446,7 +527,7 @@ namespace CatCard
                             tableViews[id] = cards[id];
                         }
                         tablePoses[id] = pose;
-                        if (board.Width < 124) faceUp.Add(id);
+                        if (board.Width < 124 || RummyRules.Rank(id) >= 11) faceUp.Add(id);
                         x += board.Stride;
                     }
                     x += board.Gutter;
@@ -454,9 +535,11 @@ namespace CatCard
             }
         }
 
-        private CardPose HandPose(int index, bool selected = false)
+        private CardPose HandPose(float index, bool selected = false) => FanPose(index, order.Count, selected);
+
+        private CardPose FanPose(float index, int count, bool selected = false)
         {
-            float degrees = (index - (order.Count - 1) * .5f) * fanDegrees;
+            float degrees = (index - (count - 1) * .5f) * fanDegrees;
             float angle = degrees * Mathf.Deg2Rad;
             float radius = handSpacing / (fanDegrees * Mathf.Deg2Rad);
             float y = -154 - radius * (1 - Mathf.Cos(angle));
@@ -482,8 +565,11 @@ namespace CatCard
             {
                 cooling -= dt;
                 if (cooling <= 0 && !isMenu)
+                {
                     for (int i = 0; i < cards.Length; i++)
                         if (cards[i] && !present[i]) cards[i].gameObject.SetActive(false);
+                    if (round.Selected != 0) RefreshSelection();
+                }
             }
             bool input = !Busy && !game.IsBlocked && game.AcceptingInput;
             if (input) ReadInput();
@@ -502,27 +588,44 @@ namespace CatCard
                 return;
             }
             if (round == null) return;
+            if (guideLife > 0)
+            {
+                if (guideLife <= dt) UpdatePreview(showGhost: false);
+                else guideLife -= dt;
+            }
             scoreShade = Mathf.MoveTowards(scoreShade, scoring ? .24f : 0, Time.unscaledDeltaTime * 1.75f);
             if (dragging) PrepareDrag(dt);
             hoverAge += dt;
+            if (openFanIn > 0) openFanIn -= dt;
             int selectedIndex = 0;
             float left = 0;
             for (int i = 0; i < order.Count; i++)
             {
                 var v = cards[order[i]];
-                AnimateHand(i, selectedIndex);
+                if (openFanIn > 0)
+                {
+                    if (!wasInHand[order[i]]) continue;
+                }
+                else AnimateHand(i, selectedIndex);
                 if (v.Chosen) selectedIndex++;
                 left = Mathf.Min(left, v.Target.Location.x - .62f * v.Target.Width);
             }
             environment.Watch(cursor, Mathf.Clamp01((208 - Screen.width / (2 * Scale) - left) / 136));
+            ulong breathing = borrowable | (Preview?.MovedMask ?? 0);
+            if (breathing != 0 && !game.IsBlocked) breathTime += dt;
+            float breath = .5f + .5f * Mathf.Sin(breathTime * 3.2f);
             for (int i = 0; i < cards.Length; i++)
             {
                 var v = cards[i];
                 if (!v || !v.Active) continue;
                 bool focus = i == lookingAt && dwell > .14f;
-                bool inspecting = i == hovered && !dragging && !v.Sliding;
+                bool inspecting = i == hovered && !dragging && !sweeping && !v.Sliding;
                 float shade = tableViews[i] == v ? scoreShade : 0;
-                if (!v.Step(tableCamera, Scale, dt, focus ? 1 : inspecting ? .52f : 0, shade)) continue;
+                ulong bit = 1UL << i;
+                bool linked = (related & bit) != 0;
+                float pulse = (breathing & bit) != 0 ? .32f + .68f * breath : 0;
+                float target = i == aim || aim >= 0 && i == pressed ? (Preview != null ? 1 : -1) : 0;
+                if (!v.Step(tableCamera, Scale, dt, focus ? 1 : inspecting ? .52f : 0, shade, linked, pulse, target)) continue;
                 if (!present[i]) v.gameObject.SetActive(false);
                 else if ((inFlight & (1UL << i)) != 0)
                 {
@@ -541,6 +644,21 @@ namespace CatCard
             {
                 var v = previews[i];
                 v.Step(tableCamera, Scale, dt, v.CardId == lookingAt && dwell > .14f ? 1 : 0);
+            }
+            if (ghostCount > 0)
+            {
+                ghostAge += dt;
+                if (ghostAge >= GhostDuration) ClearGhosts();
+                else
+                {
+                    float opacity = Mathf.SmoothStep(.44f, 0, (ghostAge - .10f) / (GhostDuration - .10f));
+                    for (int i = previews.Length - ghostCount; i < previews.Length; i++)
+                    {
+                        var ghost = previews[i];
+                        ghost.Step(tableCamera, Scale, dt, 0);
+                        ghost.FadeGhost(opacity);
+                    }
+                }
             }
             if (!game.IsBlocked) StepStock(dt);
         }
@@ -653,6 +771,24 @@ namespace CatCard
             grip = 0;
             gather = 0;
             dragAnchor = cursor + dragOffset;
+            dragWidth = cardWidth * 1.105f;
+            if (aim >= 0)
+            {
+                // Keep the entire new meld readable. Leave a finger-width gap
+                // below the last row, including on two-row, compact layouts.
+                dragWidth = Mathf.Clamp(board.Width * 1.13f, 118, 143);
+                float bottom = board.Height(board.Rows - 1) - .71f * board.Width;
+                dragAnchor = new Vector2(cursor.x + 9, bottom - 10 - .72f * dragWidth);
+                dragRoll *= 1 - response;
+            }
+            else if (magnetic)
+            {
+                // Draw the paper towards its own preview, never the pointer.
+                // A short pull becomes a full snap only within a fingertip.
+                Vector2 delta = (Vector2)tablePoses[pressed].Location - dragAnchor;
+                dragAnchor += Vector2.ClampMagnitude(delta, 17);
+                dragRoll *= 1 - response;
+            }
             if (count > 1 && cards[pressed].Chosen)
             {
                 foreach (int id in order)
@@ -662,9 +798,23 @@ namespace CatCard
                 }
                 gather = Mathf.SmoothStep(0, 1, (cursor.y - origin.y - 18) / 91);
             }
-            float reach = gather * cardWidth * .54f;
+            float reach = gather * Mathf.Min(cardWidth, dragWidth) * .54f;
             dragAnchor.x = Mathf.Clamp(dragAnchor.x, -692 + grip * reach, 692 - (count - 1 - grip) * reach);
             dragAnchor.y = Mathf.Clamp(dragAnchor.y, -280, 308);
+        }
+
+        // Reserve the whole slot, even when the pointer stops halfway between
+        // two cards. Its neighbours ease a little farther out as it approaches.
+        private float DisplaySlot(int i)
+        {
+            if (!inserting || i == grabSlot) return i;
+            int slot = i;
+            if (i > grabSlot && i <= gapSlot) slot--;
+            if (i < grabSlot && i >= gapSlot) slot++;
+            int side = slot - gapSlot;
+            if (Mathf.Abs(side) != 1) return slot;
+            float distance = Mathf.Abs(gapX - HandPose(slot).Location.x) / handSpacing;
+            return slot + side * (.075f + .12f * Mathf.Clamp01(1 - distance));
         }
 
         private void AnimateHand(int i, int selectedIndex)
@@ -673,15 +823,15 @@ namespace CatCard
             var v = cards[id];
             bool active = hovered == id, held = dragging && pressed == id;
             bool selected = v.Chosen;
-            var pose = HandPose(i, selected);
+            var pose = HandPose(DisplaySlot(i), selected);
             bool following = dragging && selected && gather > 0;
-            bool inspecting = active && !dragging && !v.Sliding;
+            bool inspecting = active && !dragging && !sweeping && !v.Sliding;
             v.Pointer = inspecting ? tilt : default;
-            v.FollowTime = held ? dragFollow : following ? dragFollow * 1.32f :
+            v.FollowTime = held ? dragFollow : following || inserting ? dragFollow * 1.32f :
                 selected || inspecting ? selectTime : settleTime;
             if (held)
             {
-                pose = new CardPose(dragAnchor.x, dragAnchor.y, cardWidth * 1.105f, 2.08f + .5f * gather,
+                pose = new CardPose(dragAnchor.x, dragAnchor.y, dragWidth, 2.08f + .5f * gather,
                     dragRoll, 10 + dragLean, -dragRoll * .54f);
                 pose.Bend = new Vector3(.121f, .079f + dragLean * .006f, dragRoll * .006f);
             }
@@ -706,9 +856,11 @@ namespace CatCard
                 {
                     int d = selectedIndex - grip;
                     float distance = Mathf.Abs(d);
-                    var anchor = new Vector3(dragAnchor.x + d * cardWidth * .54f,
+                    float width = Mathf.Min(cardWidth, dragWidth);
+                    var anchor = new Vector3(dragAnchor.x + d * width * .54f,
                         dragAnchor.y - 7 * distance - d*d*1.65f, 2.32f - distance * .159f);
                     pose.Location = Vector3.Lerp(pose.Location, anchor, gather);
+                    pose.Width = Mathf.Lerp(pose.Width, width, gather);
                     pose.Angles = Vector3.Lerp(pose.Angles, new Vector3(8, 0, -d * 4.1f + dragRoll * .37f), gather);
                     pose.Bend = new Vector3(.083f, .036f, 0) * gather;
                 }
@@ -718,16 +870,20 @@ namespace CatCard
 
         private void ReadInput()
         {
-            var pixel = (Vector2)Input.mousePosition;
-            bool obstructed = EventSystem.current && EventSystem.current.IsPointerOverGameObject();
-            Pointer(pixel, Input.GetMouseButtonDown(0), Input.GetMouseButtonUp(0), obstructed);
-            if (isMenu || game.IsBlocked || Busy) return;
-            if (Input.GetMouseButtonDown(1))
+            // Cancellation wins even if the left button was released in the
+            // same frame. Escape is handled first by GameManager.
+            if (Input.GetKeyDown(KeyCode.Escape)) return;
+            if (!isMenu && Input.GetMouseButtonDown(1))
             {
-                if (pressed >= 0) CancelGesture();
+                if (Holding) CancelGesture();
                 else if (round.Selected != 0) game.ClearSelection();
                 return;
             }
+            var pixel = (Vector2)Input.mousePosition;
+            bool obstructed = EventSystem.current && EventSystem.current.IsPointerOverGameObject();
+            Pointer(pixel, Input.GetMouseButtonDown(0), Input.GetMouseButtonUp(0), obstructed,
+                Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+            if (isMenu || game.IsBlocked || Busy) return;
             if (pressed >= 0) return;
             for (int i = 0; i < order.Count; i++)
                 if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i))) game.Toggle(order[i]);
@@ -736,7 +892,7 @@ namespace CatCard
             else if (Input.GetKeyDown(KeyCode.H)) game.Hint();
         }
 
-        internal void Pointer(Vector2 pixel, bool down, bool up, bool overUI)
+        internal void Pointer(Vector2 pixel, bool down, bool up, bool overUI, bool shift = false)
         {
             cursor = (pixel - Center) / Scale;
             if (pressed < 0)
@@ -761,10 +917,17 @@ namespace CatCard
                     pressedAt = Time.unscaledTime;
                     cards[next].StopSort();
                     pressed = next;
+                    grabSlot = gapSlot = order.IndexOf(next);
                     origin = lastPointer = cursor;
                     dragOffset = cards[next].Center - cursor;
                     travel = dragRoll = dragLean = 0;
+                    if (shift && !round.CanRedraw) BeginSweep(next);
                 }
+                return;
+            }
+            if (sweeping)
+            {
+                ContinueSweep(up, overUI);
                 return;
             }
             travel = Mathf.Max(travel, (cursor - origin).magnitude);
@@ -774,36 +937,65 @@ namespace CatCard
                 dragging = true;
                 game.Sound.Grab();
             }
-            if (dragging && travel > dragThreshold && !OverTable && (!cards[pressed].Chosen || round.SelectedCount < 2 || cursor.y - origin.y < 35))
+            inserting = dragging && travel > dragThreshold && !OverTable && !overUI &&
+                (!cards[pressed].Chosen || round.SelectedCount < 2 || cursor.y - origin.y < 35);
+            if (inserting)
             {
-                int from = order.IndexOf(pressed);
-                float x = cursor.x + dragOffset.x;
-                int to = from;
-                while (to + 1 < order.Count && x > Mathf.Lerp(HandPose(to).Location.x, HandPose(to+1).Location.x, .57f)) to++;
-                while (to > 0 && x < Mathf.Lerp(HandPose(to).Location.x, HandPose(to-1).Location.x, .57f)) to--;
-                if (from != to)
-                {
-                    order.RemoveAt(from);
-                    order.Insert(to, pressed);
-                    Sorting = HandSort.Manual;
-                    game.Sound.Hover();
-                }
+                gapX = cursor.x + dragOffset.x;
+                int last = gapSlot;
+                while (gapSlot + 1 < order.Count && gapX > HandPose(gapSlot + .57f).Location.x) gapSlot++;
+                while (gapSlot > 0 && gapX < HandPose(gapSlot - .57f).Location.x) gapSlot--;
+                if (gapSlot != last) game.Sound.Hover();
             }
             bool drop = OverTable && !overUI && Mathf.Abs(cursor.x) < 550 && cursor.y < 323;
-            if (dragging) UpdatePreview(drop ? pressed : -1);
+            if (dragging)
+            {
+                aim = drop ? TargetAt(pixel) : -1;
+                UpdatePreview(drop ? pressed : -1, showGhost: drop);
+            }
+            magnetic = drop && Preview != null;
             if (!up) return;
             int card = pressed;
+            int target = aim;
+            aim = -1;
             bool tap = !dragging;
+            bool reorder = inserting && grabSlot != gapSlot;
             pressed = -1;
-            dragging = false;
+            dragging = inserting = magnetic = false;
             if (tap && !overUI) game.Toggle(card);
             else if (drop)
             {
-                if (!round.IsSelected(card)) game.Toggle(card);
-                if (round.CanPlay) game.Submit();
-                else Reject();
+                if (Preview != null)
+                {
+                    if (target >= 0)
+                    {
+                        game.SubmitTo(card, target);
+                        return;
+                    }
+                    if (!round.IsSelected(card)) game.Toggle(card);
+                    game.Submit();
+                }
+                else
+                {
+                    // Reject only the sheets that actually left the fan. No
+                    // speculative toggle to undo, even with a prior selection.
+                    foreach (int id in order)
+                        if (id == card || cards[card].Chosen && cards[id].Chosen) cards[id].Recoil();
+                    UpdatePreview(showGhost: false);
+                    Reject(card, target);
+                }
             }
-            else game.Sound.Release(Surface);
+            else
+            {
+                if (reorder)
+                {
+                    order.RemoveAt(grabSlot);
+                    order.Insert(gapSlot, card);
+                    Sorting = HandSort.Manual;
+                    game.OrderChanged();
+                }
+                game.Sound.Release(Surface);
+            }
         }
 
         // Inspect the actual card in place. Hit-test against the resting layout
@@ -839,6 +1031,11 @@ namespace CatCard
             dwell += Time.unscaledDeltaTime;
             if (dwell <= .14f) return;
             var pose = tablePoses[id];
+            if (pose.Width >= 124)
+            {
+                tableViews[id].Pointer = (cursor - (Vector2)pose.Location) * 1.7f / pose.Width;
+                return;
+            }
             // Preserve the next rank and grow away from the other row.
             float width = Mathf.Min(131, pose.Width * 1.6f);
             float extra = width - pose.Width;
@@ -886,19 +1083,15 @@ namespace CatCard
             return hovered;
         }
 
-        public void Reject()
-        {
-            foreach (int id in order) if (round.IsSelected(id)) cards[id].Nudge();
-            game.Sound.Invalid();
-        }
-
         public void CancelGesture()
         {
             LookAt(-1);
-            if (dragging) UpdatePreview();
+            if (sweeping) FinishSweep(false);
+            aim = -1;
+            if (dragging || guideLife > 0) UpdatePreview(showGhost: false);
             InspectStock(false);
             pressed = hovered = -1;
-            dragging = false;
+            dragging = inserting = magnetic = false;
         }
         private void OnApplicationFocus(bool focus) { if (!focus) CancelGesture(); }
     }

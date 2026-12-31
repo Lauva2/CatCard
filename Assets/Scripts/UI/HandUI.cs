@@ -18,6 +18,10 @@ namespace CatCard.UI
         protected override void OnCreate()
         {
             submit.onClick.AddListener(Game.Submit);
+            submit.GetComponent<TableItem>().DisabledPress = () =>
+            {
+                if (Game.Ready && Game.Round.Selected != 0 && !Game.Round.CanPlay) Game.Table.Reject();
+            };
             swap.onClick.AddListener(Game.Exchange);
             byRank.onClick.AddListener(() => Sort(HandSort.Rank));
             bySuit.onClick.AddListener(() => Sort(HandSort.Suit));

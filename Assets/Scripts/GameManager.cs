@@ -22,15 +22,18 @@ namespace CatCard
         public TableAudio Sound { get; private set; }
         public RummyRound Round { get; private set; }
         public CardTable Table { get; private set; }
+        internal PlayerProgress Progress { get; private set; }
         public bool AcceptingInput => Phase == GamePhase.Menu || Phase == GamePhase.Playing;
         public bool IsBlocked => Phase == GamePhase.Loading || popupPending ||
-                                 UI.IsOpen<PauseUI>() || UI.IsOpen<RulesUI>() || UI.IsOpen<ResultUI>();
+                                 UI.IsOpen<PauseUI>() || UI.IsOpen<RulesUI>() || UI.IsOpen<ResultUI>() ||
+                                 UI.IsOpen<SoundUI>() || UI.IsOpen<RecordUI>() || UI.IsOpen<NewGameUI>();
         internal bool IsCounting { get; private set; }
         internal bool Ready => Phase == GamePhase.Playing && Round.Status == RoundStatus.Playing &&
                                !IsBlocked && Table && !Table.Busy;
         private AsyncOperationHandle<GameObject> deckHandle;
         private bool popupPending;
         private static bool enterTable;
+        private float saveAt = float.PositiveInfinity;
 
         internal static void BootFromTable()
         {
@@ -48,6 +51,7 @@ namespace CatCard
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            Progress = PlayerProgress.Load(Application.persistentDataPath);
             // The returning menu also contains a manager. Only the surviving one owns input.
             GetComponentInChildren<EventSystem>(true).gameObject.SetActive(true);
             Sound = GetComponent<TableAudio>();
@@ -59,6 +63,9 @@ namespace CatCard
             UI.Register<PauseUI>("UI/Pause");
             UI.Register<RulesUI>("UI/Rules");
             UI.Register<ResultUI>("UI/Result");
+            UI.Register<RecordUI>("UI/Record");
+            UI.Register<SoundUI>("UI/Sound");
+            UI.Register<NewGameUI>("UI/NewGame");
             UI.Register<CurtainUI>("UI/Curtain");
         }
 
@@ -67,12 +74,36 @@ namespace CatCard
             if (Instance != this) return;
             bool direct = enterTable;
             enterTable = false;
-            Transition(direct ? GameScene : MenuScene, !direct);
+            Transition(direct ? GameScene : MenuScene, !direct, direct && Progress.CanContinue);
         }
 
         public void StartGame()
         {
-            if (Phase == GamePhase.Menu && !IsBlocked) Transition(GameScene, false);
+            if (Phase != GamePhase.Menu || IsBlocked) return;
+            if (Progress.CanContinue) ShowPopup<NewGameUI>();
+            else Transition(GameScene, false);
+        }
+
+        internal void ConfirmNewGame()
+        {
+            if (Phase == GamePhase.Menu && UI.IsOpen<NewGameUI>()) Transition(GameScene, false);
+        }
+
+        internal void ContinueGame()
+        {
+            if (Phase == GamePhase.Menu && !IsBlocked && Progress.CanContinue)
+                Transition(GameScene, false, true);
+        }
+
+        internal void Records()
+        {
+            if (Phase == GamePhase.Menu && !IsBlocked) ShowPopup<RecordUI>();
+        }
+
+        internal void AudioSettings()
+        {
+            if ((Phase == GamePhase.Menu && !IsBlocked) || UI.IsOpen<PauseUI>())
+                ShowPopup<SoundUI>();
         }
 
         public void ReturnToMenu()
@@ -80,8 +111,9 @@ namespace CatCard
             if (Phase == GamePhase.Playing || Phase == GamePhase.Results) Transition(MenuScene, false);
         }
 
-        private async void Transition(string scene, bool boot)
+        private async void Transition(string scene, bool boot, bool resume = false)
         {
+            FlushSave();
             Phase = GamePhase.Loading;
             try
             {
@@ -110,9 +142,16 @@ namespace CatCard
                     await UI.OpenAsync<MainMenuUI>();
                 else
                 {
-                    Round = new RummyRound();
+                    if (resume)
+                    {
+                        if (!Progress.TryContinue(out var saved)) throw new InvalidOperationException("Invalid checkpoint");
+                        Round = saved;
+                    }
+                    else Round = Progress.NewRound();
                     await Task.WhenAll(UI.OpenAsync<GameHudUI>(), UI.OpenAsync<HandUI>(), UI.CreateAsync<StockUI>());
                     Table.BeginRound(Round);
+                    if (resume) Table.RestoreOrder(Progress.Order, Progress.Sorting);
+                    else SaveRound();
                     Refresh();
                 }
                 if (!this) return;
@@ -130,14 +169,18 @@ namespace CatCard
 
         private void Update()
         {
+            if (Time.unscaledTime >= saveAt) FlushSave();
             if (Phase == GamePhase.Loading) return;
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (UI.IsOpen<RulesUI>()) UI.Hide<RulesUI>();
+                if (UI.IsOpen<NewGameUI>()) UI.Hide<NewGameUI>();
+                else if (UI.IsOpen<RecordUI>()) UI.Hide<RecordUI>();
+                else if (UI.IsOpen<SoundUI>()) UI.Hide<SoundUI>();
+                else if (UI.IsOpen<RulesUI>()) UI.Hide<RulesUI>();
                 else if (UI.IsOpen<PauseUI>()) UI.Hide<PauseUI>();
                 else if (Phase == GamePhase.Playing && !Table.Busy)
                 {
-                    if (Table.Dragging) Table.CancelGesture();
+                    if (Table.Holding) Table.CancelGesture();
                     else if (Round.Selected != 0) ClearSelection();
                     else Pause();
                 }
@@ -181,6 +224,7 @@ namespace CatCard
             Round.Toggle(card);
             if (Round.IsSelected(card)) Sound.Grab(); else Sound.Release(Table.Surface);
             Table.RefreshSelection();
+            OrderChanged();
             Refresh();
         }
 
@@ -190,15 +234,22 @@ namespace CatCard
             Round.Clear();
             Sound.Release(Table.Surface);
             Table.RefreshSelection();
+            OrderChanged();
             Refresh();
         }
 
         public void Hint()
         {
             if (!Ready) return;
-            if (Round.Selected == 0) Round.SelectHint(); else Round.Clear();
+            if (!Round.CanExtend)
+            {
+                if (!Round.CanPlay) Table.Reject();
+                return;
+            }
+            Round.SelectHint();
             Table.RefreshSelection();
             Sound.Grab();
+            OrderChanged();
             Refresh();
         }
 
@@ -207,7 +258,21 @@ namespace CatCard
             if (!Ready) return;
             if (Round.CanRedraw) { Exchange(); return; }
             if (!Round.Play()) { Table.Reject(); return; }
+            CompletePlay();
+        }
+
+        internal void SubmitTo(int card, int target)
+        {
+            if (!Ready) return;
+            if (!Round.Play(card, target)) { Table.Reject(); return; }
+            CompletePlay();
+        }
+
+        private void CompletePlay()
+        {
+            Progress.RecordPlay(Round);
             Table.Resolve();
+            SaveRound();
             Refresh();
         }
 
@@ -235,6 +300,7 @@ namespace CatCard
             if (!Round.Swap(Round.CanRedraw)) { Table.Reject(); return; }
             Sound.Release(Table.Surface);
             Table.Resolve();
+            SaveRound();
             Refresh();
         }
 
@@ -242,7 +308,7 @@ namespace CatCard
         {
             if (Phase != GamePhase.Results) return;
             if (Round.Status == RoundStatus.Failed) Round.Retry();
-            else if (Round.Stage == 2) Round = new RummyRound(false);
+            else if (Round.Stage == RummyRound.Locations.Length - 1) Round = Progress.NewRound();
             else Round.Advance();
             ResumeRound();
         }
@@ -260,8 +326,44 @@ namespace CatCard
             UI.Hide<PauseUI>();
             Phase = GamePhase.Playing;
             Table.BeginRound(Round);
+            SaveRound();
             Refresh();
         }
+
+        // Selections, sorting and slider movements may arrive in quick bursts.
+        // Commit the final state once. Actual plays and deals save immediately.
+        internal void OrderChanged()
+        {
+            Progress.Remember(Round, Table.HandOrder, Table.Sorting);
+            saveAt = Time.unscaledTime + .25f;
+        }
+
+        private void SaveRound()
+        {
+            OrderChanged();
+            FlushSave();
+        }
+
+        internal void SetSound(int music, int effects, bool mute)
+        {
+            Progress.Music = Mathf.Clamp(music, 0, 100);
+            Progress.Effects = Mathf.Clamp(effects, 0, 100);
+            Progress.Muted = mute;
+            Sound.ApplyMix(Progress);
+            UI.Find<MainMenuUI>()?.RefreshSound();
+            UI.Find<PauseUI>()?.RefreshSound();
+            saveAt = Time.unscaledTime + .25f;
+        }
+
+        internal void FlushSave()
+        {
+            if (float.IsPositiveInfinity(saveAt)) return;
+            saveAt = Progress.Save(Application.persistentDataPath) ? float.PositiveInfinity : Time.unscaledTime + 15;
+        }
+
+        private void OnApplicationPause(bool paused) { if (paused) FlushSave(); }
+        private void OnApplicationFocus(bool focused) { if (!focused) FlushSave(); }
+        private void OnApplicationQuit() => FlushSave();
 
         public void Refresh()
         {

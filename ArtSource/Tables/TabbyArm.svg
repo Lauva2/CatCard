@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="512" viewBox="0 0 60 160">
+  <title>Striped foreleg • fits behind the original Kitten paw</title>
+  <defs>
+    <linearGradient id="coat">
+      <stop stop-color="#ffbd59"/>
+      <stop offset=".63" stop-color="#f3a749"/>
+      <stop offset="1" stop-color="#ed9044"/>
+    </linearGradient>
+    <path id="leg" d="M11 14Q28 1 48 14C45 50 61 79 54 146Q50 157 30 157Q10 157 6 146C1 72 15 49 11 14Z"/>
+    <clipPath id="edge"><use href="#leg"/></clipPath>
+  </defs>
+  <use href="#leg" fill="url(#coat)"/>
+  <g clip-path="url(#edge)">
+    <path fill="#d67c36" d="M52 33Q25 39 54 43ZM57 48Q16 51 58 60ZM59 65Q32 66 59 75ZM4 72Q37 80 2 82ZM4 87Q28 94 2 98Z"/>
+    <path fill="#fff5df" d="M6 10H54V29Q43 38 29 34T6 38Z"/>
+    <path fill="none" stroke="#ffd487" stroke-width="2.7" stroke-linecap="round" d="M14 43Q14 51 11 61"/>
+  </g>
+  <use href="#leg" fill="none" stroke="#3c2c2c" stroke-width="4"/>
+</svg>

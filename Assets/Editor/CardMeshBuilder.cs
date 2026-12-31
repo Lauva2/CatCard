@@ -6,7 +6,7 @@ namespace CatCard.EditorTools
 {
     public static class CardMeshBuilder
     {
-        public const string AssetPath = "Assets/Art/Cards/CardBody.asset";
+        public const string AssetPath = "Assets/Meshes/CardBody.asset";
         private const int Steps = 6, Across = 8, Along = 12;
         private const float X = .42f, Y = .6283333f, Radius = .08f, Inset = .009f, HalfDepth = .0165f;
 
